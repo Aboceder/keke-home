@@ -5,7 +5,7 @@ import { MAX_HEIGHT_CM, MAX_WEIGHT_JIN } from "@/lib/growth";
 import { isOvernight } from "@/lib/sleep";
 import type { BottleRecord, FeedingRecord, GrowthRecord, Side, SleepRecord, StoolRecord } from "@/lib/types";
 import { STOOL_COLORS, STOOL_TEXTURES } from "@/lib/types";
-import { Baby, Check, Milk, Moon, Pencil, Scale, Toilet, X } from "lucide-react";
+import { AlertCircle, Baby, Check, Milk, Moon, Pencil, Scale, Toilet, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SelectDropdown } from "@/components/SelectDropdown";
 
@@ -38,8 +38,9 @@ function Modal({
     // 导致弹窗刚打开就被关掉。DOM 移除时浏览器会自行关闭 dialog。
   }, []);
   return (
-    <dialog ref={ref} className="modal" onClose={onClose}>
-      <div className="modal-box max-w-sm">
+    <dialog ref={ref} className="modal modal-bottom sm:modal-middle" onClose={onClose}>
+      <div className="modal-box max-w-sm rounded-t-3xl sm:rounded-3xl">
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-base-300 sm:hidden" aria-hidden />
         <h3 className="mb-4 flex items-center gap-2 text-lg font-bold" tabIndex={-1} autoFocus>
           {icon}
           {title}
@@ -65,9 +66,9 @@ function Field({
 }) {
   return (
     <fieldset className="fieldset">
-      <legend className="fieldset-legend">{legend}</legend>
+      <legend className="fieldset-legend text-xs font-medium text-muted">{legend}</legend>
       {children}
-      {hint && <p className="label opacity-60">{hint}</p>}
+      {hint && <p className="label text-[11px] text-muted">{hint}</p>}
     </fieldset>
   );
 }
@@ -85,12 +86,12 @@ function FormActions({
   confirmIcon?: React.ReactNode;
 }) {
   return (
-    <div className="modal-action">
-      <button type="button" className="btn" onClick={onClose}>
+    <div className="modal-action mt-4 flex gap-2 border-t border-base-300/40 pt-3">
+      <button type="button" className="btn btn-ghost flex-1" onClick={onClose}>
         <X className="size-4" />
         取消
       </button>
-      <button type="submit" className="btn btn-primary" disabled={busy}>
+      <button type="submit" className="btn btn-primary flex-1" disabled={busy}>
         {confirmIcon}
         {confirmLabel}
       </button>
@@ -100,7 +101,12 @@ function FormActions({
 
 function FormError({ message }: { message: string | null }) {
   if (!message) return null;
-  return <p className="text-danger-ink text-sm">{message}</p>;
+  return (
+    <p role="alert" className="text-danger-ink flex items-center gap-1.5 text-sm">
+      <AlertCircle className="size-4 shrink-0" />
+      {message}
+    </p>
+  );
 }
 
 /* ---------------- 开始母乳：选择左侧或右侧 ---------------- */
@@ -118,24 +124,40 @@ export function StartFeedingModal({
 }) {
   return (
     <Modal title="开始喂奶" icon={<Baby className="size-5" />} onClose={onClose}>
-      <div className="space-y-3">
-        <p className="text-sm opacity-70">选择先喂哪一侧，结束后可切换另一侧或结束喂奶。</p>
+      <div className="space-y-4">
+        <p className="text-sm leading-relaxed text-base-content/75">
+          选择先喂哪一侧，结束后可切换另一侧或结束喂奶。
+        </p>
         <div className="grid grid-cols-2 gap-3">
-          <button className="btn btn-primary h-16 text-base" disabled={busy} onClick={() => onStart("left")}>
-            左侧开始
+          <button
+            type="button"
+            className="flex h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-primary/12 text-ink-primary ring-1 ring-primary/20 ring-inset transition active:scale-[0.98] disabled:opacity-50"
+            disabled={busy}
+            onClick={() => onStart("left")}
+          >
+            <span className="grid size-10 place-items-center rounded-full bg-primary/20">
+              <Baby className="size-5" />
+            </span>
+            <span className="text-sm font-semibold">左侧开始</span>
           </button>
-          <button className="btn btn-primary h-16 text-base" disabled={busy} onClick={() => onStart("right")}>
-            右侧开始
+          <button
+            type="button"
+            className="flex h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-primary/12 text-ink-primary ring-1 ring-primary/20 ring-inset transition active:scale-[0.98] disabled:opacity-50"
+            disabled={busy}
+            onClick={() => onStart("right")}
+          >
+            <span className="grid size-10 place-items-center rounded-full bg-primary/20">
+              <Baby className="size-5" />
+            </span>
+            <span className="text-sm font-semibold">右侧开始</span>
           </button>
         </div>
-        <div className="flex items-center justify-center gap-2">
-          <button className="btn btn-ghost btn-sm" onClick={onManual}>
+        <div className="space-y-1">
+          <button className="btn btn-ghost btn-sm w-full" onClick={onManual}>
             <Pencil className="size-3.5" />
             补录母乳（手动填写时长）
           </button>
-        </div>
-        <div className="text-center">
-          <button className="btn btn-ghost btn-sm" onClick={onClose}>
+          <button className="btn btn-ghost btn-sm w-full" onClick={onClose}>
             <X className="size-4" />
             取消
           </button>
@@ -417,7 +439,7 @@ export function GrowthModal({
             />
           </Field>
         </div>
-        <p className="text-xs opacity-60">体重和身高至少填一项，可以只称体重。</p>
+        <p className="text-xs text-muted">体重和身高至少填一项，可以只称体重。</p>
         <Field legend="备注（可选）">
           <textarea
             className="textarea w-full"
@@ -548,22 +570,27 @@ export function StartSleepModal({
 }) {
   return (
     <Modal title="记录睡眠" icon={<Moon className="size-5" />} onClose={onClose}>
-      <div className="space-y-3">
-        <p className="text-sm opacity-70">
+      <div className="space-y-4">
+        <p className="text-sm leading-relaxed text-base-content/75">
           点「开始睡觉」开始计时，宝宝醒来再点「醒来」；也可以直接补录一段已经睡完的。
         </p>
-        <button className="btn btn-info h-16 w-full text-base" disabled={busy} onClick={onStart}>
-          <Moon className="size-5" />
-          开始睡觉
+        <button
+          type="button"
+          className="flex h-24 w-full flex-col items-center justify-center gap-2 rounded-2xl bg-info/14 text-ink-info ring-1 ring-info/20 ring-inset transition active:scale-[0.98] disabled:opacity-50"
+          disabled={busy}
+          onClick={onStart}
+        >
+          <span className="grid size-10 place-items-center rounded-full bg-info/20">
+            <Moon className="size-5" />
+          </span>
+          <span className="text-sm font-semibold">开始睡觉</span>
         </button>
-        <div className="flex items-center justify-center gap-2">
-          <button className="btn btn-ghost btn-sm" onClick={onManual}>
+        <div className="space-y-1">
+          <button className="btn btn-ghost btn-sm w-full" onClick={onManual}>
             <Pencil className="size-3.5" />
             补录睡眠（手动填写时间）
           </button>
-        </div>
-        <div className="text-center">
-          <button className="btn btn-ghost btn-sm" onClick={onClose}>
+          <button className="btn btn-ghost btn-sm w-full" onClick={onClose}>
             <X className="size-4" />
             取消
           </button>
@@ -649,7 +676,7 @@ export function SleepModal({
           />
         </Field>
         {overnight && (
-          <p className="text-xs opacity-60">
+          <p className="text-xs text-muted">
             这段睡眠跨天：时间线显示在入睡当天，统计会按天拆开算。
           </p>
         )}

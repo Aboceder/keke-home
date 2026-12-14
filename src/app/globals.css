@@ -10,9 +10,9 @@
   color-scheme: light;
 
   --color-base-100: #fffdf9;
-  --color-base-200: #f8faf3;
-  --color-base-300: #edf3e8;
-  --color-base-content: #3c4b40;
+  --color-base-200: #f5f8ef;
+  --color-base-300: #e6eee0;
+  --color-base-content: #35443a;
   --color-primary: #6fa985;
   --color-primary-content: #173623;
   --color-secondary: #efad9c;
@@ -32,9 +32,16 @@
   --danger-ink: #8e4038;
   --warning-ink: #6f5315;
 
+  /* 分类强调色：浅色主题下用深一档的文字色，保证小字号可读 */
+  --ink-primary: #356b4d;
+  --ink-secondary: #9c4d3a;
+  --ink-accent: #7d5b12;
+  --ink-info: #2b6375;
+  --ink-muted: #5f7166;
+
   --radius-selector: 1rem;
-  --radius-field: 0.75rem;
-  --radius-box: 1.25rem;
+  --radius-field: 0.875rem;
+  --radius-box: 1.5rem;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
   --border: 1px;
@@ -42,28 +49,105 @@
   --noise: 0;
 }
 
-/* 圆角微调：除 tag(badge) 外，其余稍微更圆 */
 [data-theme="dracula"] {
-  --radius-field: 0.75rem; /* 按钮、输入框 */
-  --radius-box: 1.25rem; /* 卡片、弹窗、列表 */
+  --radius-selector: 1rem;
+  --radius-field: 0.875rem;
+  --radius-box: 1.5rem;
   --danger-ink: #ff9b9b;
   --warning-ink: #f1fa8c;
+
+  --ink-primary: #a8e0bb;
+  --ink-secondary: #ffb3a3;
+  --ink-accent: #f4dfa0;
+  --ink-info: #a9dceb;
+  --ink-muted: #b9bacb;
 }
 
-/* 浅色主题用纯色标题，避免金属渐变在白底上发灰 */
-[data-theme="sage"] .shiny-title {
-  color: var(--color-primary-content);
-  background: none;
-  -webkit-text-fill-color: currentColor;
-  animation: none;
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  min-height: 100svh;
+  padding-top: env(safe-area-inset-top);
+  font-family:
+    -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC",
+    "MiSans", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  background-color: var(--color-base-100);
+  background-image:
+    radial-gradient(48rem 32rem at 6% -6%, rgba(111, 169, 133, 0.18), transparent 62%),
+    radial-gradient(40rem 28rem at 102% 2%, rgba(239, 173, 156, 0.16), transparent 60%);
+  background-attachment: fixed;
+}
+
+[data-theme="dracula"] body {
+  background-image:
+    radial-gradient(48rem 32rem at 6% -6%, rgba(111, 169, 133, 0.14), transparent 62%),
+    radial-gradient(40rem 28rem at 102% 2%, rgba(189, 147, 249, 0.1), transparent 60%);
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+:where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* 卡片表面：浅描边 + 很淡的投影，替代一层层相同的灰影 */
+@layer components {
+  .surface {
+    background-color: var(--color-base-100);
+    border: 1px solid color-mix(in oklab, var(--color-base-content) 8%, transparent);
+    box-shadow:
+      0 1px 2px color-mix(in oklab, var(--color-base-content) 4%, transparent),
+      0 18px 40px -34px color-mix(in oklab, var(--color-base-content) 40%, transparent);
+  }
+}
+
+/* 文字层级 */
+@utility text-muted {
+  color: var(--ink-muted);
+}
+
+@utility text-ink-primary {
+  color: var(--ink-primary);
+}
+
+@utility text-ink-secondary {
+  color: var(--ink-secondary);
+}
+
+@utility text-ink-accent {
+  color: var(--ink-accent);
+}
+
+@utility text-ink-info {
+  color: var(--ink-info);
+}
+
+/* soft badge 默认用原色作文字色，小字号对比不够；统一换成深一档的 ink */
+.badge-soft.badge-primary {
+  color: var(--ink-primary);
+}
+
+.badge-soft.badge-secondary {
+  color: var(--ink-secondary);
+}
+
+.badge-soft.badge-accent {
+  color: var(--ink-accent);
+}
+
+.badge-soft.badge-info {
+  color: var(--ink-info);
 }
 
 .text-danger-ink {
   color: var(--danger-ink);
-}
-
-.text-trash {
-  color: #ef4444;
 }
 
 .text-warning-ink {
@@ -77,10 +161,55 @@
   letter-spacing: 0.01em;
 }
 
-body {
-  font-family:
-    -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC",
-    "MiSans", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+/* 时间线：左侧一条细轨，每天一条纵向的「记录流」 */
+.log-row {
+  position: relative;
+}
+
+/* 行与行之间只画内容区的分隔线，不切断左侧时间轨 */
+.log-row:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  right: 1rem;
+  bottom: 0;
+  left: 5.75rem;
+  height: 1px;
+  background: color-mix(in oklab, var(--color-base-content) 8%, transparent);
+}
+
+.log-rail {
+  position: relative;
+  display: flex;
+  width: 12px;
+  flex: none;
+  align-self: stretch;
+  align-items: center;
+  justify-content: center;
+}
+
+.log-rail::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: color-mix(in oklab, var(--color-base-content) 15%, transparent);
+}
+
+.log-dot {
+  position: relative;
+  z-index: 1;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 4px var(--color-base-100);
+}
+
+.log-row:first-child .log-rail::before {
+  top: 50%;
+}
+
+.log-row:last-child .log-rail::before {
+  bottom: 50%;
 }
 
 /* 喂养条的呼吸脉动点（计时中） */
@@ -100,43 +229,8 @@ body {
   animation: breathe 2.4s ease-in-out infinite;
 }
 
-/* 标题闪亮文字：金属光泽掠过（ReactBits ShinyText 效果，纯 CSS） */
-.shiny-title {
-  color: var(--color-primary); /* 降级：不支持 background-clip:text 时显示纯色 */
-  background: linear-gradient(
-    110deg,
-    var(--color-primary) 0%,
-    var(--color-secondary) 20%,
-    var(--color-accent) 38%,
-    #ffffff 46%,
-    #ffffff 54%,
-    var(--color-accent) 62%,
-    var(--color-secondary) 80%,
-    var(--color-primary) 100%
-  );
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: shiny-sweep 4.5s linear infinite;
-}
-
-@keyframes shiny-sweep {
-  from {
-    background-position: 200% 0;
-  }
-  to {
-    background-position: -200% 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .breathing-dot {
     animation: none;
-  }
-
-  .shiny-title {
-    animation: none;
-    -webkit-text-fill-color: var(--color-primary);
   }
 }

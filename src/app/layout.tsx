@@ -2,7 +2,16 @@ import "@fontsource/baloo-2/500.css";
 import "@fontsource/baloo-2/600.css";
 import "@fontsource/baloo-2/700.css";
 import type { Metadata, Viewport } from "next";
-import { DEFAULT_THEME, DARK_THEME, THEME_STORAGE_KEY } from "@/lib/theme";
+import {
+  AUTO_THEME,
+  DARK_THEME,
+  DEFAULT_THEME,
+  LEGACY_THEME_STORAGE_KEY,
+  NIGHT_END_HOUR,
+  NIGHT_START_HOUR,
+  THEME_COLORS,
+  THEME_STORAGE_KEY,
+} from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -27,16 +36,17 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
   themeColor: "#FFFDF9",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="zh-CN" data-theme={DEFAULT_THEME} suppressHydrationWarning>
+    <html lang="zh-CN" data-theme={DEFAULT_THEME} data-theme-mode={AUTO_THEME} suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem("${THEME_STORAGE_KEY}");if(t!=="${DEFAULT_THEME}"&&t!=="${DARK_THEME}")t="${DEFAULT_THEME}";var r=document.documentElement;r.setAttribute("data-theme",t);r.style.colorScheme=t==="${DARK_THEME}"?"dark":"light";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="${DARK_THEME}"?"#282a36":"#FFFDF9")}catch(e){}})()`,
+            __html: `(function(){try{var KEY="${THEME_STORAGE_KEY}",LEGACY="${LEGACY_THEME_STORAGE_KEY}",AUTO="${AUTO_THEME}",LIGHT="${DEFAULT_THEME}",DARK="${DARK_THEME}";var stored=localStorage.getItem(KEY);var mode=stored===AUTO||stored===LIGHT||stored===DARK?stored:AUTO;if(localStorage.getItem(LEGACY)!==null)localStorage.removeItem(LEGACY);var h=new Date().getHours();var theme=mode===AUTO?((h>=${NIGHT_START_HOUR}||h<${NIGHT_END_HOUR})?DARK:LIGHT):mode;var r=document.documentElement;r.setAttribute("data-theme",theme);r.setAttribute("data-theme-mode",mode);r.style.colorScheme=theme===DARK?"dark":"light";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",theme===DARK?"${THEME_COLORS[DARK_THEME]}":"${THEME_COLORS[DEFAULT_THEME]}")}catch(e){}})()`,
           }}
         />
       </head>

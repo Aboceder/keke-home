@@ -33,15 +33,15 @@ export function SelectDropdown({
     <div ref={ref} className={`dropdown dropdown-bottom w-full ${open ? "dropdown-open" : ""}`}>
       <button
         type="button"
-        className="btn w-full justify-between"
+        className="btn w-full justify-between bg-base-100 font-normal"
         onClick={() => setOpen((o) => !o)}
       >
-        <span className={value ? "" : "opacity-60"}>{selected}</span>
+        <span className={value ? "" : "text-muted"}>{selected}</span>
         <ChevronDown
-          className={`size-4 opacity-60 transition-transform ${open ? "rotate-180" : ""}`}
+          className={`size-4 text-muted transition-transform ${open ? "rotate-180" : ""}`}
         />
       </button>
-      <ul className="dropdown-content menu z-30 mt-1 w-full rounded-box bg-base-100 p-2 shadow-lg">
+      <ul className="dropdown-content menu z-30 mt-1 w-full rounded-2xl border border-base-300/50 bg-base-100 p-2 shadow-xl">
         {options.map((o) => (
           <li key={o}>
             <button

@@ -76,7 +76,7 @@ function Bars({
                   width={barW}
                   height={seg.h}
                   style={{ fill: seg.colorVar }}
-                  opacity={0.92}
+                  opacity={0.95}
                 />
               ))}
             </g>
@@ -96,7 +96,7 @@ export function BarChart({
   labels,
   series,
   format,
-  marginLeft = 40,
+  marginLeft = 46,
 }: {
   labels: string[];
   series: ChartSeries[];
@@ -116,7 +116,7 @@ export function BarChart({
   const totals = labels.map((_, i) => series.reduce((s, sr) => s + (sr.values[i] ?? 0), 0));
   const max = Math.max(1, ...totals);
   const slot = plotW / labels.length;
-  const barW = Math.max(2, slot * 0.62);
+  const barW = Math.max(2, slot * 0.66);
 
   const xStep = Math.max(1, Math.ceil(labels.length / 7));
   const labelIdx = new Set<number>();
@@ -139,14 +139,23 @@ export function BarChart({
         const y = baseline - f * plotH;
         return (
           <g key={i}>
-            <line x1={marginLeft} y1={y} x2={W} y2={y} stroke="currentColor" className="opacity-15" />
+            <line
+              x1={marginLeft}
+              y1={y}
+              x2={W}
+              y2={y}
+              stroke="currentColor"
+              strokeDasharray={f === 0 ? undefined : "3 4"}
+              className={f === 0 ? "opacity-30" : "opacity-15"}
+              vectorEffect="non-scaling-stroke"
+            />
             <text
-              x={marginLeft - 5}
+              x={marginLeft - 6}
               y={y + 3}
               textAnchor="end"
               className="fill-current"
-              fontSize={8}
-              opacity={0.6}
+              fontSize={9}
+              opacity={0.65}
             >
               {i === 0 ? "0" : format(Math.round(t))}
             </text>
@@ -181,8 +190,8 @@ export function BarChart({
             y={H - 6}
             textAnchor={atRightEdge ? "end" : "middle"}
             className="fill-current"
-            fontSize={8}
-            opacity={0.6}
+            fontSize={9}
+            opacity={0.65}
           >
             {labels[i]}
           </text>

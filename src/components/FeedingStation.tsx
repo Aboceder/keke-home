@@ -13,7 +13,14 @@ import { CountUp } from "@/components/CountUp";
 import { PullToRefreshIndicator, usePullToRefresh } from "@/components/PullToRefresh";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { isOvernight, sleepSeconds } from "@/lib/sleep";
-import type { ActiveSleepState, ActiveState, DayData, Side, TimerData } from "@/lib/types";
+import {
+  MAX_SIDE_SECONDS,
+  type ActiveSleepState,
+  type ActiveState,
+  type DayData,
+  type Side,
+  type TimerData,
+} from "@/lib/types";
 import {
   AlertCircle,
   AlertTriangle,
@@ -25,6 +32,7 @@ import {
   Moon,
   Scale,
   Sparkles,
+  Sprout,
   Toilet,
   Trash2,
 } from "lucide-react";
@@ -60,25 +68,42 @@ function ActiveBar({
   // 不用「设备当前时间 - 服务器开始时间」：设备与服务器时钟偏差会导致算出负数
   const liveElapsed =
     active.activeSide && anchor
-      ? Math.max(0, anchor.elapsed + Math.floor((nowMs - anchor.atMs) / 1000))
+      ? Math.min(
+          MAX_SIDE_SECONDS,
+          Math.max(0, anchor.elapsed + Math.floor((nowMs - anchor.atMs) / 1000)),
+        )
       : 0;
 
   const doneTotal = (active.leftSeconds ?? 0) + (active.rightSeconds ?? 0);
 
   if (active.activeSide) {
     return (
-      <div role="alert" className="alert bg-primary text-primary-content rounded-2xl shadow-lg">
-        <div className="flex items-center gap-1.5">
-          <span className="breathing-dot size-3 rounded-full bg-current" />
-          <Baby className="size-5" />
+      <div
+        role="alert"
+        className="overflow-hidden rounded-3xl bg-primary text-primary-content shadow-[0_18px_40px_-18px_rgba(53,107,77,0.55)]"
+      >
+        <div className="flex items-center gap-3 p-3">
+          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/15">
+            <Baby className="size-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1.5 text-xs font-medium opacity-85">
+              <span className="breathing-dot size-2 rounded-full bg-current" />
+              母乳 · {SIDE_NAME[active.activeSide]}计时中
+              <span className="ml-auto text-[10px] font-normal opacity-75">
+                满 {MAX_SIDE_SECONDS / 60} 分钟自动结束
+              </span>
+            </p>
+            <p className="font-digits text-3xl leading-none font-bold">{fmtClock(liveElapsed)}</p>
+          </div>
+          <button
+            className="btn btn-sm shrink-0 border-0 bg-white/15 text-primary-content hover:bg-white/25"
+            disabled={busy}
+            onClick={() => onAction("endSide")}
+          >
+            结束本侧
+          </button>
         </div>
-        <div className="flex-1">
-          <p className="text-sm opacity-80">母乳 · {SIDE_NAME[active.activeSide]}计时中</p>
-          <p className="font-digits text-3xl leading-none font-bold">{fmtClock(liveElapsed)}</p>
-        </div>
-        <button className="btn" disabled={busy} onClick={() => onAction("endSide")}>
-          结束本侧
-        </button>
       </div>
     );
   }
@@ -96,48 +121,61 @@ function ActiveBar({
     : !active.rightDone
       ? "right"
       : null;
+  const leftMaxed = (active.leftSeconds ?? 0) >= MAX_SIDE_SECONDS;
+  const rightMaxed = (active.rightSeconds ?? 0) >= MAX_SIDE_SECONDS;
+  const doneMaxed = doneSide === "left" ? leftMaxed : doneSide === "right" ? rightMaxed : false;
 
   return (
-    <div role="alert" className="alert alert-warning flex-wrap rounded-2xl shadow-lg">
-      <AlertTriangle className="size-6 shrink-0" />
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-bold">
+    <div
+      role="alert"
+      className="overflow-hidden rounded-3xl bg-warning text-warning-content shadow-lg ring-1 ring-warning/40"
+    >
+      <div className="flex flex-wrap items-center gap-2 p-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/30">
+          <AlertTriangle className="size-4" />
+        </span>
+        <p className="min-w-0 flex-1 text-sm font-bold">
           {bothDone
             ? `已喂 ${fmtDuration(doneTotal)}`
             : doneSide && sideDoneSeconds != null
-              ? `${SIDE_NAME[doneSide]}已喂 ${fmtDuration(sideDoneSeconds)}`
+              ? `${SIDE_NAME[doneSide]}已喂 ${fmtDuration(sideDoneSeconds)}${doneMaxed ? "（已到 30 分钟上限）" : ""}`
               : "一侧已喂完"}
         </p>
-      </div>
-      <div className="flex gap-2">
-        {bothDone ? (
-          <>
-            <button className="btn btn-sm" disabled={busy} onClick={() => onAction("resume", "left")}>
-              继续左
+        <div className="flex flex-wrap gap-1.5">
+          {bothDone ? (
+            <>
+              {!leftMaxed && (
+                <button className="btn btn-sm" disabled={busy} onClick={() => onAction("resume", "left")}>
+                  继续左
+                </button>
+              )}
+              {!rightMaxed && (
+                <button className="btn btn-sm" disabled={busy} onClick={() => onAction("resume", "right")}>
+                  继续右
+                </button>
+              )}
+            </>
+          ) : (
+            doneSide &&
+            !doneMaxed && (
+              <button className="btn btn-sm" disabled={busy} onClick={() => onAction("resume", doneSide)}>
+                继续
+              </button>
+            )
+          )}
+          {switchTarget && (
+            <button
+              className="btn btn-sm"
+              disabled={busy}
+              onClick={() => onAction("switch", switchTarget)}
+            >
+              切换{SIDE_NAME[switchTarget]}
             </button>
-            <button className="btn btn-sm" disabled={busy} onClick={() => onAction("resume", "right")}>
-              继续右
-            </button>
-          </>
-        ) : (
-          doneSide && (
-            <button className="btn btn-sm" disabled={busy} onClick={() => onAction("resume", doneSide)}>
-              继续
-            </button>
-          )
-        )}
-        {switchTarget && (
-          <button
-            className="btn btn-sm"
-            disabled={busy}
-            onClick={() => onAction("switch", switchTarget)}
-          >
-            切换{SIDE_NAME[switchTarget]}
+          )}
+          <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => onAction("finish")}>
+            结束
           </button>
-        )}
-        <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => onAction("finish")}>
-          结束
-        </button>
+        </div>
       </div>
     </div>
   );
@@ -157,18 +195,26 @@ function SleepBar({
   busy: boolean;
 }) {
   return (
-    <div role="alert" className="alert alert-info rounded-2xl shadow-lg">
-      <div className="flex items-center gap-1.5">
-        <span className="breathing-dot size-3 rounded-full bg-current" />
-        <Moon className="size-5" />
+    <div role="alert" className="overflow-hidden rounded-3xl bg-info text-info-content shadow-lg">
+      <div className="flex items-center gap-3 p-3">
+        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/25">
+          <Moon className="size-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1.5 text-xs font-medium opacity-85">
+            <span className="breathing-dot size-2 rounded-full bg-current" />
+            睡眠 · {activeSleep.startedAt.slice(11)} 开始
+          </p>
+          <p className="font-digits text-3xl leading-none font-bold">{fmtClock(liveElapsed)}</p>
+        </div>
+        <button
+          className="btn btn-sm shrink-0 border-0 bg-white/30 text-info-content hover:bg-white/45"
+          disabled={busy}
+          onClick={onWake}
+        >
+          醒来
+        </button>
       </div>
-      <div className="flex-1">
-        <p className="text-sm opacity-80">睡眠 · {activeSleep.startedAt.slice(11)} 开始</p>
-        <p className="font-digits text-3xl leading-none font-bold">{fmtClock(liveElapsed)}</p>
-      </div>
-      <button className="btn" disabled={busy} onClick={onWake}>
-        醒来
-      </button>
     </div>
   );
 }
@@ -179,7 +225,8 @@ function Row({
   time,
   icon,
   badge,
-  badgeClass,
+  labelClass,
+  dotClass,
   title,
   note,
   onEdit,
@@ -188,40 +235,127 @@ function Row({
   time: string;
   icon: React.ReactNode;
   badge: string;
-  badgeClass: string;
+  labelClass: string;
+  dotClass: string;
   title: string;
   note: string | null;
   onEdit: () => void;
   onDelete: () => void;
 }) {
   return (
-    <li className="list-row items-center cursor-pointer" onClick={onEdit}>
-      <div className="flex shrink-0 items-center gap-2">
-        <span className="font-digits w-12 text-center text-base font-semibold opacity-80">{time}</span>
-        <span className={`badge badge-sm gap-1 whitespace-nowrap ${badgeClass}`}>
+    <li
+      className="log-row flex cursor-pointer items-center gap-3 px-4 py-3 transition-colors hover:bg-base-200/60"
+      onClick={onEdit}
+    >
+      <span className="font-digits w-10 shrink-0 text-right text-xs font-semibold text-base-content/70">
+        {time}
+      </span>
+      <span aria-hidden className="log-rail">
+        <span className={`log-dot ${dotClass}`} />
+      </span>
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <span className={`inline-flex shrink-0 items-center gap-1 text-[11px] font-medium ${labelClass}`}>
           {icon}
           {badge}
         </span>
-      </div>
-      <div className="list-col-grow min-w-0">
-        <p className="truncate text-sm">{title}</p>
-        {note && <p className="truncate text-xs opacity-60">{note}</p>}
-      </div>
-      <div className="flex shrink-0">
-        <div className="tooltip" data-tip="删除">
-          <button
-            className="btn btn-ghost btn-square btn-xs text-trash"
-            aria-label="删除"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete();
-            }}
+        <p className="min-w-0 truncate text-sm font-medium">{title}</p>
+        {note && (
+          <span
+            className="min-w-0 max-w-[45%] shrink-0 truncate text-[11px] text-muted"
+            title={note}
           >
-            <Trash2 className="size-3.5" />
-          </button>
-        </div>
+            · {note}
+          </span>
+        )}
       </div>
+      <button
+        className="btn btn-ghost btn-circle btn-sm -mr-1 shrink-0 text-base-content/40 transition hover:text-error"
+        aria-label="删除"
+        title="删除"
+        onClick={(e) => {
+          e.stopPropagation();
+          onDelete();
+        }}
+      >
+        <Trash2 className="size-3.5" />
+      </button>
     </li>
+  );
+}
+
+/* ---------------- 今日概览 / 快捷入口 ---------------- */
+
+const TONES = {
+  primary: "bg-primary/12 text-ink-primary ring-primary/20 hover:bg-primary/18",
+  secondary: "bg-secondary/14 text-ink-secondary ring-secondary/20 hover:bg-secondary/20",
+  accent: "bg-accent/18 text-ink-accent ring-accent/25 hover:bg-accent/25",
+  info: "bg-info/14 text-ink-info ring-info/20 hover:bg-info/20",
+} as const;
+
+const STAT_TONES = {
+  primary: "bg-primary/12 text-ink-primary",
+  secondary: "bg-secondary/14 text-ink-secondary",
+  accent: "bg-accent/18 text-ink-accent",
+  info: "bg-info/14 text-ink-info",
+} as const;
+
+type Tone = keyof typeof TONES;
+
+function StatTile({
+  icon,
+  label,
+  value,
+  unit,
+  detail,
+  tone,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: React.ReactNode;
+  unit?: string;
+  detail: string;
+  tone: Tone;
+}) {
+  return (
+    <div className="surface rounded-2xl px-3 py-3">
+      <div className="flex items-center gap-1.5">
+        <span className={`grid size-6 place-items-center rounded-lg ${STAT_TONES[tone]}`}>
+          {icon}
+        </span>
+        <span className="text-xs font-medium text-muted">{label}</span>
+      </div>
+      <div className="mt-2 flex items-baseline gap-1">
+        <span className="font-digits text-2xl leading-none font-bold">{value}</span>
+        {unit && <span className="text-[11px] text-muted">{unit}</span>}
+      </div>
+      <p className="mt-1 truncate text-[11px] text-muted">{detail}</p>
+    </div>
+  );
+}
+
+function ActionTile({
+  label,
+  icon,
+  tone,
+  disabled,
+  onClick,
+}: {
+  label: string;
+  icon: React.ReactNode;
+  tone: Tone;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={`flex h-[78px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl ring-1 ring-inset transition duration-200 active:scale-[0.97] disabled:opacity-40 disabled:active:scale-100 ${TONES[tone]}`}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <span className="grid size-8 place-items-center">{icon}</span>
+      <span className="text-xs font-semibold">{label}</span>
+    </button>
   );
 }
 
@@ -461,7 +595,7 @@ export function FeedingStation() {
   }
 
   const loadErrorNotice = loadError && (
-    <div role="alert" className="alert sm:alert-horizontal">
+    <div role="alert" className="alert alert-error rounded-2xl">
       <AlertCircle className="size-5" />
       <span>{loadError}</span>
       <button className="btn btn-sm" onClick={() => void refresh()}>重试</button>
@@ -499,7 +633,8 @@ export function FeedingStation() {
           time={f.startedAt.slice(11)}
           icon={<Baby className="size-3" />}
           badge="母乳"
-          badgeClass="badge-primary"
+          labelClass="text-ink-primary"
+          dotClass="bg-primary"
           title={sides.join(" · ") || fmtDuration((f.leftSeconds ?? 0) + (f.rightSeconds ?? 0))}
           note={f.note}
           onEdit={() => setModal({ type: "editFeeding", id: f.id })}
@@ -524,7 +659,8 @@ export function FeedingStation() {
           time={b.time.slice(11)}
           icon={<Milk className="size-3" />}
           badge="奶瓶"
-          badgeClass="badge-secondary"
+          labelClass="text-ink-secondary"
+          dotClass="bg-secondary"
           title={`${b.amountMl}ml·${b.type}`}
           note={b.note}
           onEdit={() => setModal({ type: "editBottle", id: b.id })}
@@ -548,7 +684,8 @@ export function FeedingStation() {
           time={s.time.slice(11)}
           icon={<Toilet className="size-3" />}
           badge="便便"
-          badgeClass="badge-accent"
+          labelClass="text-ink-accent"
+          dotClass="bg-accent"
           title={detail || "仅时间"}
           note={s.note}
           onEdit={() => setModal({ type: "editStool", id: s.id })}
@@ -569,7 +706,8 @@ export function FeedingStation() {
           time={s.startedAt.slice(11)}
           icon={<Moon className="size-3" />}
           badge="睡眠"
-          badgeClass="badge-info"
+          labelClass="text-ink-info"
+          dotClass="bg-info"
           title={`${fmtDuration(sleepSeconds(s.startedAt, s.endedAt))} · ${overnight ? "跨天到" : "到"} ${s.endedAt.slice(11)}`}
           note={s.note}
           onEdit={() => setModal({ type: "editSleep", id: s.id })}
@@ -586,58 +724,71 @@ export function FeedingStation() {
   }
   entries.sort((a, b) => (a.time < b.time ? 1 : -1));
 
+  const filteredEntries = entries.filter((e) => filter === "all" || filter === e.kind);
+
   const sleepLiveElapsed = sleepAnchor
     ? Math.max(0, sleepAnchor.elapsed + Math.floor((nowMs - sleepAnchor.atMs) / 1000))
     : 0;
   const bothBars = !!activeSleep?.exists && !!active?.exists;
 
   return (
-    <main className={`mx-auto max-w-xl px-4 pt-4 ${bothBars ? "pb-56" : "pb-40"}`}>
+    <main className={`mx-auto max-w-xl px-4 pt-5 sm:pt-6 ${bothBars ? "pb-56" : "pb-40"}`}>
       <PullToRefreshIndicator distance={pull.distance} refreshing={pull.refreshing} />
       {loadErrorNotice && <div className="mb-4">{loadErrorNotice}</div>}
-      {/* 顶栏：logo + 标题 + 统计入口 */}
-      <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
+
+      {/* 顶栏：头像 + 标题 + 功能入口 */}
+      <header className="mb-4 flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/duofu.gif"
             alt="可可"
-            className="size-10 rounded-xl shadow-sm"
+            className="size-10 shrink-0 rounded-2xl object-cover ring-1 ring-base-300/60 shadow-sm sm:size-11"
           />
-          <div className="flex items-center gap-2">
-            <h1 className="shiny-title text-xl font-bold whitespace-nowrap">可可的喂养台</h1>
-            {data.ageDays != null && (
-              <span className="badge badge-primary badge-sm whitespace-nowrap font-digits">
-                {data.ageDays}天
-              </span>
-            )}
+          <div className="min-w-0">
+            <h1 className="relative inline-block max-w-full text-lg font-bold tracking-tight sm:text-xl">
+              <span className="block truncate">可可的喂养台</span>
+              <span
+                aria-hidden
+                className="absolute inset-x-0 -bottom-0.5 h-1 rounded-full bg-gradient-to-r from-primary/35 via-accent/40 to-secondary/35"
+              />
+            </h1>
+            <p className="mt-1 flex items-center gap-1 text-[11px] text-muted">
+              <Sprout className="size-3 text-ink-primary" />
+              {data.ageDays != null ? `第 ${data.ageDays} 天` : "记录每一天"}
+            </p>
           </div>
         </div>
-        <div className="flex items-center gap-1">
-          <Link href="/growth" className="btn btn-ghost btn-square btn-sm" aria-label="成长记录">
+        <div className="flex shrink-0 items-center gap-0.5 rounded-full bg-base-100/80 p-1 ring-1 ring-base-300/50">
+          <Link href="/growth" className="btn btn-ghost btn-circle size-9 min-h-0 sm:size-10" aria-label="成长记录">
             <Scale className="size-5" />
           </Link>
-          <Link href="/stats" className="btn btn-ghost btn-square btn-sm" aria-label="统计">
+          <Link href="/stats" className="btn btn-ghost btn-circle size-9 min-h-0 sm:size-10" aria-label="统计">
             <BarChart3 className="size-5" />
           </Link>
           <ThemeToggle />
         </div>
-      </div>
+      </header>
 
       {/* 日期导航 */}
-      <div className="mb-4 flex items-center gap-2">
-        <button className="btn btn-circle btn-sm" onClick={() => setDate(shiftDate(data.date, -1))} aria-label="前一天">
+      <div className="mb-4 flex items-center gap-1 rounded-2xl bg-base-100/80 p-1.5 ring-1 ring-base-300/50">
+        <button
+          className="btn btn-ghost btn-circle btn-sm shrink-0"
+          onClick={() => setDate(shiftDate(data.date, -1))}
+          aria-label="前一天"
+        >
           <ChevronLeft className="size-4" />
         </button>
         <input
           type="date"
-          className="input input-sm flex-1 font-digits"
+          aria-label="选择日期"
+          className="input input-ghost h-9 min-w-0 flex-1 bg-transparent px-1 text-center font-digits text-sm font-semibold focus:bg-base-200/60"
           value={data.date}
           max={data.today}
           onChange={(e) => e.target.value && setDate(e.target.value)}
         />
         <button
-          className="btn btn-circle btn-sm"
+          className="btn btn-ghost btn-circle btn-sm shrink-0"
           disabled={isToday}
           onClick={() => setDate(shiftDate(data.date, 1))}
           aria-label="后一天"
@@ -645,93 +796,88 @@ export function FeedingStation() {
           <ChevronRight className="size-4" />
         </button>
         {!isToday && (
-          <button className="btn btn-sm btn-ghost" onClick={() => setDate(data.today)}>
+          <button
+            className="btn btn-ghost btn-sm shrink-0 rounded-xl px-2 text-xs text-ink-primary"
+            onClick={() => setDate(data.today)}
+          >
             今天
           </button>
         )}
       </div>
 
-      {/* 统计（不随筛选变化）：移动端 2x2，桌面 4 列 */}
-      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <div className="rounded-box bg-base-200 px-3 py-2.5">
-          <div className="stat-title flex items-center gap-1">
-            <Baby className="size-3.5 opacity-70" />
-            母乳
-          </div>
-          <div className="flex items-baseline gap-1">
-            <span className="stat-value font-digits"><CountUp value={data.stats.breastCount} /></span>
-            <span className="text-xs opacity-60">次 · {fmtDurationMin(data.stats.breastSeconds)}</span>
-          </div>
+      {/* 今日概览：不随筛选变化 */}
+      <section className="mb-4">
+        <div className="mb-2 flex items-center justify-between px-1">
+          <h2 className="text-xs font-semibold tracking-wide text-muted">今日概览</h2>
+          <span className="font-digits text-[11px] text-muted">{data.stats.feedCount} 次喂养</span>
         </div>
-        <div className="rounded-box bg-base-200 px-3 py-2.5">
-          <div className="stat-title flex items-center gap-1">
-            <Milk className="size-3.5 opacity-70" />
-            奶瓶
-          </div>
-          <div className="flex items-baseline gap-1">
-            <span className="stat-value font-digits"><CountUp value={data.stats.bottleCount} /></span>
-            <span className="text-xs opacity-60">次 · {data.stats.bottleMl} ml</span>
-          </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <StatTile
+            icon={<Baby className="size-3.5" />}
+            label="母乳"
+            value={<CountUp value={data.stats.breastCount} />}
+            unit="次"
+            detail={`共 ${fmtDurationMin(data.stats.breastSeconds)}`}
+            tone="primary"
+          />
+          <StatTile
+            icon={<Milk className="size-3.5" />}
+            label="奶瓶"
+            value={<CountUp value={data.stats.bottleCount} />}
+            unit="次"
+            detail={`共 ${data.stats.bottleMl} ml`}
+            tone="secondary"
+          />
+          <StatTile
+            icon={<Moon className="size-3.5" />}
+            label="睡眠"
+            value={fmtDurationMin(data.stats.sleepSeconds)}
+            detail="按天累计"
+            tone="info"
+          />
+          <StatTile
+            icon={<Toilet className="size-3.5" />}
+            label="便便"
+            value={<CountUp value={data.stats.stoolCount} />}
+            unit="次"
+            detail="今日记录"
+            tone="accent"
+          />
         </div>
-        <div className="rounded-box bg-base-200 px-3 py-2.5">
-          <div className="stat-title flex items-center gap-1">
-            <Moon className="size-3.5 opacity-70" />
-            睡眠
-          </div>
-          <div className="flex items-baseline gap-1">
-            <span className="font-digits text-2xl leading-none font-bold">
-              {fmtDurationMin(data.stats.sleepSeconds)}
-            </span>
-          </div>
-        </div>
-        <div className="rounded-box bg-base-200 px-3 py-2.5">
-          <div className="stat-title flex items-center gap-1">
-            <Toilet className="size-3.5 opacity-70" />
-            便便
-          </div>
-          <div className="flex items-baseline gap-1">
-            <span className="stat-value font-digits"><CountUp value={data.stats.stoolCount} /></span>
-            <span className="text-xs opacity-60">次</span>
-          </div>
-        </div>
-      </div>
+      </section>
 
       {/* 四个固定入口：一行摆开，允许睡眠与喂养同时进行，但同类不能重复开 */}
       <div className="mb-4 grid grid-cols-4 gap-2">
-        <button
-          className="btn btn-primary h-14 min-w-0 gap-1.5 px-1 text-sm"
+        <ActionTile
+          label="母乳"
+          icon={<Baby className="size-4" />}
+          tone="primary"
           disabled={busy || !!active?.exists}
           onClick={() => setModal({ type: "startFeeding" })}
-        >
-          <Baby className="size-5 shrink-0" />
-          母乳
-        </button>
-        <button
-          className="btn btn-secondary h-14 min-w-0 gap-1.5 px-1 text-sm"
+        />
+        <ActionTile
+          label="奶瓶"
+          icon={<Milk className="size-4" />}
+          tone="secondary"
           onClick={() => setModal({ type: "bottle" })}
-        >
-          <Milk className="size-5 shrink-0" />
-          奶瓶
-        </button>
-        <button
-          className="btn btn-accent h-14 min-w-0 gap-1.5 px-1 text-sm"
+        />
+        <ActionTile
+          label="便便"
+          icon={<Toilet className="size-4" />}
+          tone="accent"
           onClick={() => setModal({ type: "stool" })}
-        >
-          <Toilet className="size-5 shrink-0" />
-          便便
-        </button>
-        <button
-          className="btn btn-info h-14 min-w-0 gap-1.5 px-1 text-sm"
+        />
+        <ActionTile
+          label="睡眠"
+          icon={<Moon className="size-4" />}
+          tone="info"
           disabled={busy || !!activeSleep?.exists}
           onClick={() => setModal({ type: "startSleep" })}
-        >
-          <Moon className="size-5 shrink-0" />
-          睡眠
-        </button>
+        />
       </div>
 
       {/* 类型筛选：默认全部，单选 */}
-      <div className="join mb-3 w-full">
+      <div className="mb-3 flex gap-1 rounded-full bg-base-200/70 p-1 ring-1 ring-base-300/40">
         {(
           [
             ["all", "全部"],
@@ -743,7 +889,13 @@ export function FeedingStation() {
         ).map(([value, label]) => (
           <button
             key={value}
-            className={`btn btn-sm join-item flex-1 ${filter === value ? "btn-neutral" : ""}`}
+            type="button"
+            aria-pressed={filter === value}
+            className={`min-h-10 flex-1 rounded-full px-2 text-xs font-medium transition ${
+              filter === value
+                ? "bg-base-100 text-base-content shadow-sm ring-1 ring-base-300/50"
+                : "text-muted hover:text-base-content"
+            }`}
             onClick={() => setFilter(value)}
           >
             {label}
@@ -753,23 +905,37 @@ export function FeedingStation() {
 
       {/* 时间线 */}
       <section>
-          {entries.length === 0 ? (
-            <div className="py-12 text-center">
-              <Sparkles className="mx-auto mb-2 size-6 opacity-40" />
-              <p className="text-sm opacity-60">今天还没有记录，从上方按钮开始吧。</p>
-            </div>
-          ) : (
-            <ul className="list bg-base-100 rounded-2xl shadow-sm">
-              {entries
-                .filter((e) => filter === "all" || filter === e.kind)
-                .map((e) => e.node)}
-            </ul>
-          )}
+        <div className="mb-2 flex items-center justify-between px-1">
+          <h2 className="text-xs font-semibold tracking-wide text-muted">时间线</h2>
+          <span className="font-digits text-[11px] text-muted">{filteredEntries.length} 条</span>
+        </div>
+        {filteredEntries.length === 0 ? (
+          <div className="surface rounded-3xl px-6 py-10 text-center">
+            <span className="mx-auto mb-3 grid size-11 place-items-center rounded-full bg-primary/12 text-ink-primary">
+              <Sparkles className="size-5" />
+            </span>
+            <p className="text-sm font-medium">
+              {entries.length === 0 ? "今天还没有记录" : "这个分类还没有记录"}
+            </p>
+            <p className="mt-1 text-xs text-muted">
+              {entries.length === 0
+                ? "从上面的按钮开始，第一条记录会出现在这里。"
+                : "换个分类，或者从上面的按钮添加一条。"}
+            </p>
+          </div>
+        ) : (
+          <ul className="surface overflow-hidden rounded-3xl">
+            {filteredEntries.map((e) => e.node)}
+          </ul>
+        )}
       </section>
 
       {/* 常驻计时条：睡眠在上、喂养在下，共用一个固定容器，两条同时开着也不会互相遮挡 */}
       {(activeSleep?.exists || active?.exists) && (
-        <div className="fixed inset-x-0 bottom-0 z-40 pb-3.5">
+        <div
+          className="fixed inset-x-0 bottom-0 z-40"
+          style={{ paddingBottom: "max(0.875rem, env(safe-area-inset-bottom))" }}
+        >
           <div className="mx-auto max-w-xl space-y-2 px-4">
             {activeSleep?.exists && (
               <SleepBar
@@ -791,7 +957,7 @@ export function FeedingStation() {
         <div className="toast toast-top toast-center z-50">
           <div
             role="alert"
-            className={`alert text-sm shadow-lg ${toast.kind === "error" ? "alert-error" : "alert-warning"}`}
+            className={`alert rounded-2xl text-sm shadow-lg ${toast.kind === "error" ? "alert-error" : "alert-warning"}`}
           >
             {toast.kind === "error" ? (
               <AlertCircle className="size-4" />
@@ -853,17 +1019,20 @@ export function FeedingStation() {
 
       {/* 删除确认 */}
       {confirmDelete && (
-        <dialog className="modal modal-open">
-          <div className="modal-box max-w-sm">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="size-5 text-warning-ink" />
+        <dialog className="modal modal-open modal-bottom sm:modal-middle">
+          <div className="modal-box max-w-sm rounded-t-3xl sm:rounded-3xl">
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-base-300 sm:hidden" aria-hidden />
+            <div className="flex items-center gap-2.5">
+              <span className="grid size-9 place-items-center rounded-full bg-warning/20 text-warning-ink">
+                <AlertTriangle className="size-4" />
+              </span>
               <h3 className="text-lg font-bold">确认删除</h3>
             </div>
-            <p className="py-3 text-sm">
+            <p className="py-3 text-sm text-base-content/80">
               将删除{confirmDelete.label}，删除后不可恢复。
             </p>
             <div className="modal-action">
-              <button className="btn" onClick={() => setConfirmDelete(null)}>
+              <button className="btn btn-ghost" onClick={() => setConfirmDelete(null)}>
                 取消
               </button>
               <button className="btn btn-error" onClick={handleDelete}>

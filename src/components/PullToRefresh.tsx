@@ -130,7 +130,7 @@ export function PullToRefreshIndicator({
       className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center pt-[max(0.75rem,env(safe-area-inset-top))] transition-opacity"
       style={{ opacity: visible ? 1 : 0 }}
     >
-      <div className="flex size-9 items-center justify-center rounded-full bg-base-100 shadow-lg">
+      <div className="flex size-9 items-center justify-center rounded-full bg-base-100/90 shadow-lg ring-1 ring-base-300/50 backdrop-blur-sm">
         {refreshing ? (
           <LoaderCircle className="size-4 animate-spin" />
         ) : (

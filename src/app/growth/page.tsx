@@ -70,7 +70,9 @@ function pointsFor(rows: GrowthRecord[], field: Field, unit: string): LinePoint[
 /** 图表卡片：标题 + 最新值/增量 + 折线图 */
 function ChartCard({
   title,
+  subtitle,
   icon,
+  tone,
   unit,
   colorVar,
   points,
@@ -78,7 +80,9 @@ function ChartCard({
   domain,
 }: {
   title: string;
+  subtitle: string;
   icon: React.ReactNode;
+  tone: string;
   unit: string;
   colorVar: string;
   points: LinePoint[];
@@ -86,19 +90,23 @@ function ChartCard({
   domain?: { start: string; end: string };
 }) {
   return (
-    <section className="rounded-box bg-base-200 p-3">
-      <div className="mb-1 flex items-baseline justify-between px-1">
-        <div className="flex items-center gap-1.5 text-sm font-semibold">
-          {icon}
-          {title}
+    <section className="surface rounded-3xl p-4">
+      <div className="mb-2 flex items-start justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className={`grid size-8 shrink-0 place-items-center rounded-xl ${tone}`}>{icon}</span>
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold">{title}</h2>
+            <p className="truncate text-[11px] text-muted">{subtitle}</p>
+          </div>
         </div>
         {latest && (
-          <div className="flex items-baseline gap-1.5">
-            <span className="font-digits text-base font-bold">
-              {fmtNum(latest.value)} <span className="text-xs font-normal opacity-70">{unit}</span>
-            </span>
+          <div className="shrink-0 text-right">
+            <p className="font-digits text-lg leading-none font-bold">
+              {fmtNum(latest.value)}{" "}
+              <span className="text-xs font-normal text-muted">{unit}</span>
+            </p>
             {latest.delta != null && (
-              <span className="text-xs opacity-60">较上次 {fmtDelta(latest.delta)}</span>
+              <p className="mt-1 text-[11px] text-muted">较上次 {fmtDelta(latest.delta)}</p>
             )}
           </div>
         )}
@@ -106,7 +114,7 @@ function ChartCard({
       {points.length > 0 ? (
         <LineChart points={points} unit={unit} colorVar={colorVar} domain={domain} />
       ) : (
-        <p className="py-10 text-center text-sm opacity-60">还没有{title}记录</p>
+        <p className="py-10 text-center text-sm text-muted">还没有{title}记录</p>
       )}
     </section>
   );
@@ -198,25 +206,32 @@ export default function GrowthPage() {
     rows.length > 0 ? { start: rows.at(-1)!.date, end: rows[0].date } : undefined;
 
   return (
-    <main className="mx-auto max-w-xl px-4 pb-10 pt-4">
+    <main className="mx-auto max-w-xl px-4 pt-5 pb-10 sm:pt-6">
       <PullToRefreshIndicator distance={pull.distance} refreshing={pull.refreshing} />
-      {/* 顶栏 */}
-      <div className="mb-4 flex items-center justify-between">
-        <Link href="/" className="btn btn-ghost btn-sm">
-          <ArrowLeft className="size-4" />
-          返回
+
+      <header className="mb-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <Link
+          href="/"
+          className="btn btn-ghost btn-circle size-9 min-h-0 justify-self-start sm:size-10"
+          aria-label="返回首页"
+        >
+          <ArrowLeft className="size-5" />
         </Link>
-        <h1 className="text-lg font-bold">成长记录</h1>
-        <div className="flex items-center gap-1">
-          <button className="btn btn-primary btn-sm" onClick={() => setModal("new")}>
-            <Plus className="size-4" />
-            记录
-          </button>
+        <div className="min-w-0 text-center">
+          <h1 className="text-lg font-bold tracking-tight">成长记录</h1>
+          <p className="text-[11px] text-muted">身高与体重的成长曲线</p>
         </div>
-      </div>
+        <button
+          className="btn btn-primary btn-sm shrink-0 justify-self-end rounded-full pr-3 pl-2.5"
+          onClick={() => setModal("new")}
+        >
+          <Plus className="size-4" />
+          记录
+        </button>
+      </header>
 
       {error && (
-        <div role="alert" className="alert alert-error mb-4">
+        <div role="alert" className="alert alert-error mb-4 rounded-2xl">
           <AlertCircle className="size-5" />
           <span>{error}</span>
           <button className="btn btn-sm" onClick={() => void refresh()}>
@@ -226,8 +241,10 @@ export default function GrowthPage() {
       )}
 
       {!data && !error && (
-        <div className="flex justify-center py-12">
-          <span role="status" aria-label="正在加载" className="loading loading-spinner loading-lg" />
+        <div className="space-y-3">
+          {[0, 1].map((i) => (
+            <div key={i} className="h-60 animate-pulse rounded-3xl bg-base-200/70" />
+          ))}
         </div>
       )}
 
@@ -236,7 +253,9 @@ export default function GrowthPage() {
           {/* 两张图共用真实日期横轴，上下对齐可直接对照 */}
           <ChartCard
             title="体重"
-            icon={<Scale className="size-4 opacity-80" />}
+            subtitle="最近一次测量"
+            icon={<Scale className="size-4" />}
+            tone="bg-secondary/14 text-ink-secondary"
             unit="斤"
             colorVar="var(--color-secondary)"
             points={weightPoints}
@@ -245,7 +264,9 @@ export default function GrowthPage() {
           />
           <ChartCard
             title="身高"
-            icon={<Ruler className="size-4 opacity-80" />}
+            subtitle="最近一次测量"
+            icon={<Ruler className="size-4" />}
+            tone="bg-info/14 text-ink-info"
             unit="cm"
             colorVar="var(--color-info)"
             points={heightPoints}
@@ -255,30 +276,39 @@ export default function GrowthPage() {
 
           {/* 记录列表：默认收起，避免长历史压住页面；展开后按日期倒序 */}
           {rows.length === 0 ? (
-            <div className="py-12 text-center">
-              <Sparkles className="mx-auto mb-2 size-6 opacity-40" />
-              <p className="text-sm opacity-60">还没有记录，点右上角「记录」开始吧。</p>
+            <div className="surface rounded-3xl px-6 py-10 text-center">
+              <span className="mx-auto mb-3 grid size-11 place-items-center rounded-full bg-primary/12 text-ink-primary">
+                <Sparkles className="size-5" />
+              </span>
+              <p className="text-sm font-medium">还没有成长记录</p>
+              <p className="mt-1 text-xs text-muted">点右上角「记录」，记下第一次身高体重。</p>
             </div>
           ) : (
-            <section className="rounded-box overflow-hidden bg-base-100 shadow-sm">
+            <section className="surface overflow-hidden rounded-3xl">
               <button
                 type="button"
-                className="flex w-full items-center justify-between px-4 py-3 text-left"
+                className="flex w-full items-center justify-between px-4 py-3.5 text-left transition-colors hover:bg-base-200/50"
                 aria-expanded={listOpen}
                 aria-controls="growth-record-list"
                 onClick={() => setListOpen((open) => !open)}
               >
-                <span className="text-sm font-semibold">
-                  全部记录 <span className="font-digits opacity-60">{rows.length}</span>
+                <span className="flex items-center gap-2 text-sm font-semibold">
+                  全部记录
+                  <span className="badge badge-xs badge-soft badge-primary font-digits">
+                    {rows.length}
+                  </span>
                 </span>
                 {listOpen ? (
-                  <ChevronUp className="size-4 opacity-60" />
+                  <ChevronUp className="size-4 text-muted" />
                 ) : (
-                  <ChevronDown className="size-4 opacity-60" />
+                  <ChevronDown className="size-4 text-muted" />
                 )}
               </button>
               {listOpen && (
-                <ul id="growth-record-list" className="list">
+                <ul
+                  id="growth-record-list"
+                  className="divide-y divide-base-300/40 border-t border-base-300/40"
+                >
                   {rows.map((r, i) => {
                     const weightDelta = deltaAt(rows, i, "weightJin");
                     const heightDelta = deltaAt(rows, i, "heightCm");
@@ -286,50 +316,51 @@ export default function GrowthPage() {
                     return (
                       <li
                         key={r.id}
-                        className="list-row items-center cursor-pointer"
+                        className="flex cursor-pointer items-center gap-3 px-4 py-3 transition-colors hover:bg-base-200/60"
                         onClick={() => setModal({ id: r.id })}
                       >
-                        <div className="flex shrink-0 flex-col items-start gap-0.5">
-                          <span className="font-digits text-sm font-semibold">{fmtDate(r.date)}</span>
-                          {age && <span className="text-xs whitespace-nowrap opacity-50">{age}</span>}
+                        <div className="w-16 shrink-0">
+                          <p className="font-digits text-sm font-semibold">{fmtDate(r.date)}</p>
+                          {age && <p className="mt-0.5 text-[11px] text-muted">{age}</p>}
                         </div>
-                        <div className="list-col-grow min-w-0">
+                        <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                             {r.weightJin != null && (
                               <span className="font-digits text-sm">
                                 {fmtNum(r.weightJin)}
-                                <span className="text-xs opacity-60"> 斤</span>
+                                <span className="text-[11px] text-muted"> 斤</span>
                                 {weightDelta != null && (
-                                  <span className="ml-1 text-xs opacity-60">{fmtDelta(weightDelta)}</span>
+                                  <span className="ml-1 text-[11px] text-muted">
+                                    {fmtDelta(weightDelta)}
+                                  </span>
                                 )}
                               </span>
                             )}
                             {r.heightCm != null && (
                               <span className="font-digits text-sm">
                                 {fmtNum(r.heightCm)}
-                                <span className="text-xs opacity-60"> cm</span>
+                                <span className="text-[11px] text-muted"> cm</span>
                                 {heightDelta != null && (
-                                  <span className="ml-1 text-xs opacity-60">{fmtDelta(heightDelta)}</span>
+                                  <span className="ml-1 text-[11px] text-muted">
+                                    {fmtDelta(heightDelta)}
+                                  </span>
                                 )}
                               </span>
                             )}
                           </div>
-                          {r.note && <p className="truncate text-xs opacity-60">{r.note}</p>}
+                          {r.note && <p className="truncate text-xs text-muted">{r.note}</p>}
                         </div>
-                        <div className="flex shrink-0">
-                          <div className="tooltip" data-tip="删除">
-                            <button
-                              className="btn btn-ghost btn-square btn-xs text-trash"
-                              aria-label="删除"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setConfirmDelete(r);
-                              }}
-                            >
-                              <Trash2 className="size-3.5" />
-                            </button>
-                          </div>
-                        </div>
+                        <button
+                          className="btn btn-ghost btn-circle btn-sm -mr-1 shrink-0 text-base-content/40 transition hover:text-error"
+                          aria-label="删除"
+                          title="删除"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setConfirmDelete(r);
+                          }}
+                        >
+                          <Trash2 className="size-3.5" />
+                        </button>
                       </li>
                     );
                   })}
@@ -342,7 +373,7 @@ export default function GrowthPage() {
 
       {toast && (
         <div className="toast toast-top toast-center z-50">
-          <div role="alert" className="alert alert-error text-sm shadow-lg">
+          <div role="alert" className="alert alert-error rounded-2xl text-sm shadow-lg">
             <AlertCircle className="size-4" />
             <span>{toast}</span>
           </div>
@@ -355,21 +386,24 @@ export default function GrowthPage() {
       {confirmDelete && (
         <dialog
           ref={confirmRef}
-          className="modal"
+          className="modal modal-bottom sm:modal-middle"
           onClose={() => setConfirmDelete(null)}
         >
-          <div className="modal-box max-w-sm">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="size-5 text-warning-ink" />
+          <div className="modal-box max-w-sm rounded-t-3xl sm:rounded-3xl">
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-base-300 sm:hidden" aria-hidden />
+            <div className="flex items-center gap-2.5">
+              <span className="grid size-9 place-items-center rounded-full bg-warning/20 text-warning-ink">
+                <AlertTriangle className="size-4" />
+              </span>
               <h3 className="text-lg font-bold">确认删除</h3>
             </div>
-            <p className="py-3 text-sm">
+            <p className="py-3 text-sm text-base-content/80">
               将删除 {fmtDate(confirmDelete.date)} 的成长记录
               {confirmDelete.weightJin != null && `（${fmtNum(confirmDelete.weightJin)} 斤）`}
               ，删除后不可恢复。
             </p>
             <div className="modal-action">
-              <button className="btn" onClick={() => setConfirmDelete(null)}>
+              <button className="btn btn-ghost" onClick={() => setConfirmDelete(null)}>
                 取消
               </button>
               <button className="btn btn-error" disabled={busy} onClick={handleDelete}>

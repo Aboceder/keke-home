@@ -5,7 +5,7 @@ import type { ChartSeries } from "@/components/BarChart";
 import { api, fmtDurationMin } from "@/lib/client";
 import { ArrowLeft, Baby, Milk, Moon, Toilet } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 interface DayStat {
   date: string;
@@ -21,6 +21,48 @@ const RANGES = [7, 14, 30];
 
 function fmtDate(d: string): string {
   return `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
+}
+
+/** 统计卡片：标题、合计与图表共用一套间距和层级 */
+function ChartSection({
+  title,
+  subtitle,
+  icon,
+  tone,
+  total,
+  legend,
+  note,
+  children,
+}: {
+  title: string;
+  subtitle: string;
+  icon: ReactNode;
+  tone: string;
+  total: string;
+  legend?: ReactNode;
+  note?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="surface rounded-3xl p-4">
+      <div className="mb-2 flex items-start justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className={`grid size-8 shrink-0 place-items-center rounded-xl ${tone}`}>{icon}</span>
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold">{title}</h2>
+            <p className="truncate text-[11px] text-muted">{subtitle}</p>
+          </div>
+        </div>
+        <div className="shrink-0 text-right">
+          <p className="font-digits text-base leading-none font-bold">{total}</p>
+          <p className="mt-1 text-[11px] text-muted">合计</p>
+        </div>
+      </div>
+      {legend}
+      {children}
+      {note && <p className="mt-1 px-0.5 text-[11px] text-muted">{note}</p>}
+    </section>
+  );
 }
 
 export default function StatsPage() {
@@ -65,23 +107,34 @@ export default function StatsPage() {
     : [];
 
   return (
-    <main className="mx-auto max-w-xl px-4 pb-10 pt-4">
-      {/* 顶栏 */}
-      <div className="mb-4 flex items-center justify-between">
-        <Link href="/" className="btn btn-ghost btn-sm">
-          <ArrowLeft className="size-4" />
-          返回
+    <main className="mx-auto max-w-xl px-4 pt-5 pb-10 sm:pt-6">
+      <header className="mb-4 flex items-center justify-between gap-2">
+        <Link
+          href="/"
+          className="btn btn-ghost btn-circle size-9 min-h-0 sm:size-10"
+          aria-label="返回首页"
+        >
+          <ArrowLeft className="size-5" />
         </Link>
-        <h1 className="text-lg font-bold">综合统计</h1>
-        <span className="w-16" />
-      </div>
+        <div className="min-w-0 text-center">
+          <h1 className="text-lg font-bold tracking-tight">综合统计</h1>
+          <p className="text-[11px] text-muted">喂养、便便与睡眠趋势</p>
+        </div>
+        <span aria-hidden className="size-9 shrink-0 sm:size-10" />
+      </header>
 
       {/* 范围切换 */}
-      <div className="join mb-4 w-full">
+      <div className="mb-4 flex gap-1 rounded-full bg-base-200/70 p-1 ring-1 ring-base-300/40">
         {RANGES.map((n) => (
           <button
             key={n}
-            className={`btn btn-sm join-item flex-1 ${days === n ? "btn-neutral" : ""}`}
+            type="button"
+            aria-pressed={days === n}
+            className={`min-h-10 flex-1 rounded-full px-2 text-xs font-medium transition ${
+              days === n
+                ? "bg-base-100 text-base-content shadow-sm ring-1 ring-base-300/50"
+                : "text-muted hover:text-base-content"
+            }`}
             onClick={() => setDays(n)}
           >
             近{n}天
@@ -90,94 +143,78 @@ export default function StatsPage() {
       </div>
 
       {error && (
-        <div role="alert" className="alert alert-error mb-4">
+        <div role="alert" className="alert alert-error rounded-2xl mb-4">
           <span>{error}</span>
         </div>
       )}
 
       {!data && !error && (
-        <div className="flex justify-center py-12">
-          <span className="loading loading-spinner loading-lg" />
+        <div className="space-y-3">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-56 animate-pulse rounded-3xl bg-base-200/70" />
+          ))}
         </div>
       )}
 
       {data && (
         <div className="space-y-3">
-          {/* 母乳时长 */}
-          <section className="rounded-box bg-base-200 p-3">
-            <div className="mb-1 flex items-center justify-between px-1">
-              <div className="flex items-center gap-1.5 text-sm font-semibold">
-                <Baby className="size-4 opacity-80" />
-                母乳时长
-              </div>
-              <span className="text-xs opacity-60">合计 {fmtDurationMin(breastTotalSeconds)}</span>
-            </div>
-            <BarChart
-              labels={labels}
-              series={breastSeries}
-              format={(v) => fmtDurationMin(v)}
-            />
-          </section>
+          <ChartSection
+            title="母乳时长"
+            subtitle="每天累计时长"
+            icon={<Baby className="size-4" />}
+            tone="bg-primary/12 text-ink-primary"
+            total={fmtDurationMin(breastTotalSeconds)}
+          >
+            <BarChart labels={labels} series={breastSeries} format={(v) => fmtDurationMin(v)} />
+          </ChartSection>
 
-          {/* 奶瓶喂养量 */}
-          <section className="rounded-box bg-base-200 p-3">
-            <div className="mb-1 flex items-center justify-between gap-2 px-1">
-              <div className="flex shrink-0 items-center gap-1.5 text-sm font-semibold">
-                <Milk className="size-4 opacity-80" />
-                奶瓶喂养量
-              </div>
-              <div className="flex min-w-0 items-center gap-2 text-xs opacity-70">
-                <span className="flex shrink-0 items-center gap-1">
-                  <span className="size-2 rounded-full" style={{ background: "var(--color-secondary)" }} />
+          <ChartSection
+            title="奶瓶喂养量"
+            subtitle="奶粉与母乳瓶喂"
+            icon={<Milk className="size-4" />}
+            tone="bg-secondary/14 text-ink-secondary"
+            total={`${bottleTotalMl} ml`}
+            legend={
+              <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 px-0.5 text-[11px] text-muted">
+                <span className="flex items-center gap-1">
+                  <span className="size-2 rounded-full bg-secondary" />
                   奶粉
                 </span>
-                <span className="flex shrink-0 items-center gap-1">
-                  <span className="size-2 rounded-full" style={{ background: "var(--color-primary)" }} />
+                <span className="flex items-center gap-1">
+                  <span className="size-2 rounded-full bg-primary" />
                   母乳
                 </span>
-                <span className="shrink-0 opacity-90">合计 {bottleTotalMl} ml</span>
               </div>
-            </div>
-            <BarChart
-              labels={labels}
-              series={bottleSeries}
-              format={(v) => `${v} ml`}
-            />
-          </section>
+            }
+          >
+            <BarChart labels={labels} series={bottleSeries} format={(v) => `${v} ml`} />
+          </ChartSection>
 
-          {/* 便便次数 */}
-          <section className="rounded-box bg-base-200 p-3">
-            <div className="mb-1 flex items-center justify-between px-1">
-              <div className="flex items-center gap-1.5 text-sm font-semibold">
-                <Toilet className="size-4 opacity-80" />
-                便便次数
-              </div>
-              <span className="text-xs opacity-60">合计 {stoolTotal} 次</span>
-            </div>
-            <BarChart
-              labels={labels}
-              series={stoolSeries}
-              format={(v) => `${v} 次`}
-            />
-          </section>
+          <ChartSection
+            title="便便次数"
+            subtitle="每天记录次数"
+            icon={<Toilet className="size-4" />}
+            tone="bg-accent/18 text-ink-accent"
+            total={`${stoolTotal} 次`}
+          >
+            <BarChart labels={labels} series={stoolSeries} format={(v) => `${v} 次`} />
+          </ChartSection>
 
-          {/* 睡眠时长（跨天时段按重叠拆分到相邻两天） */}
-          <section className="rounded-box bg-base-200 p-3">
-            <div className="mb-1 flex items-center justify-between px-1">
-              <div className="flex items-center gap-1.5 text-sm font-semibold">
-                <Moon className="size-4 opacity-80" />
-                睡眠时长
-              </div>
-              <span className="text-xs opacity-60">合计 {fmtDurationMin(sleepTotalSeconds)}</span>
-            </div>
+          <ChartSection
+            title="睡眠时长"
+            subtitle="按重叠拆分到每天"
+            icon={<Moon className="size-4" />}
+            tone="bg-info/14 text-ink-info"
+            total={fmtDurationMin(sleepTotalSeconds)}
+            note="跨天的睡眠按天拆开计入"
+          >
             <BarChart
               labels={labels}
               series={sleepSeries}
               format={(v) => fmtDurationMin(v)}
               marginLeft={48}
             />
-            <p className="mt-1 px-1 text-xs opacity-50">跨天的睡眠按天拆开计入</p>
-          </section>
+          </ChartSection>
         </div>
       )}
     </main>

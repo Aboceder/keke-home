@@ -1,6 +1,7 @@
 // 定时任务：喂养间隔提醒、计时遗忘提醒、每日日报、每周周报、每周称重提醒
 // 由 instrumentation.ts 在服务启动时调用一次（globalThis 标记防止 dev 热重载重复注册）
 import cron from "node-cron";
+import { autoEndExpiredSide } from "@/lib/active-feeding";
 import { prisma } from "@/lib/prisma";
 import { sendDailyReport, sendWeeklyReport } from "@/lib/report";
 import { MAX_SLEEP_SECONDS, dtMs } from "@/lib/sleep";
@@ -8,9 +9,9 @@ import { barkPush, barkConfigured } from "@/lib/bark";
 
 const TZ = "Asia/Shanghai";
 const INTERVAL_ALERT_HOURS = 4; // 喂养间隔阈值
-const FORGET_ALERT_MINUTES = 45; // 单侧计时遗忘阈值
 const INTERVAL_COOLDOWN_MS = 60 * 60 * 1000; // 间隔提醒冷却 1 小时
 const CHECK_INTERVAL_MS = 5 * 60 * 1000; // 实时提醒检查周期
+const AUTO_END_INTERVAL_MS = 30 * 1000; // 单侧 30 分钟自动结束检查周期
 const WAKE_ALERT_MINUTES = 90; // 清醒间隔提醒阈值（提醒用的经验值，不是医学建议）
 
 // 静音时段（北京时间）：22:30 ~ 07:30 不发提醒（日报周报在白天不受影响）
@@ -40,7 +41,6 @@ async function msSinceLastFeed(): Promise<number | null> {
 
 // ---- 防重复状态（内存即可，重启后最多多提醒一次，可接受） ----
 let lastIntervalAlertAt = 0;
-const forgetAlerted = new Set<number>(); // 已提醒过的 activeSideStartedAt（ms）
 
 async function checkFeedingInterval(): Promise<void> {
   if (isQuietHours()) return;
@@ -57,22 +57,9 @@ async function checkFeedingInterval(): Promise<void> {
   await barkPush("喂养提醒", `可可已经 ${hours} 小时没有吃奶了，该喂啦～`, "timeSensitive");
 }
 
-async function checkForgetTimer(): Promise<void> {
-  if (isQuietHours()) return;
+async function checkFeedingAutoEnd(): Promise<void> {
   const active = await prisma.activeFeeding.findUnique({ where: { id: 1 } });
-  if (!active?.activeSideStartedAt) return;
-
-  const startedMs = active.activeSideStartedAt.getTime();
-  if (Date.now() - startedMs < FORGET_ALERT_MINUTES * 60000) return;
-  if (forgetAlerted.has(startedMs)) return;
-
-  forgetAlerted.add(startedMs);
-  // 集合防膨胀：只保留最近 10 个
-  if (forgetAlerted.size > 10) {
-    const oldest = forgetAlerted.values().next().value;
-    if (oldest != null) forgetAlerted.delete(oldest);
-  }
-  await barkPush("计时提醒", `母乳计时已经进行超过 ${FORGET_ALERT_MINUTES} 分钟，是不是忘记结束了？`, "timeSensitive");
+  await autoEndExpiredSide(active);
 }
 
 // ---- 睡眠提醒的防重复状态 ----
@@ -124,15 +111,22 @@ async function checkWakeWindow(): Promise<void> {
 function checkReminders(): void {
   Promise.all([
     checkFeedingInterval(),
-    checkForgetTimer(),
     checkSleepForget(),
     checkWakeWindow(),
   ]).catch((err) => console.error("[scheduler] 提醒检查失败:", err));
 }
 
 export function startScheduler(): void {
+  // 单侧 30 分钟自动结束：不依赖 Bark 配置，每 30 秒检查一次；
+  // 配置了 Bark 时由 autoEndExpiredSide 内部发提醒。
+  setInterval(() => {
+    checkFeedingAutoEnd().catch((err) =>
+      console.error("[scheduler] 自动结束检查失败:", err),
+    );
+  }, AUTO_END_INTERVAL_MS);
+
   if (!barkConfigured()) {
-    console.log("[scheduler] 未配置 BARK_KEYS，定时任务跳过");
+    console.log("[scheduler] 未配置 BARK_KEYS，仅运行单侧 30 分钟自动结束检查");
     return;
   }
 
@@ -157,6 +151,6 @@ export function startScheduler(): void {
   }, { timezone: TZ });
 
   console.log(
-    "[scheduler] 定时任务已启动：间隔/计时遗忘/睡眠遗忘/清醒提醒(5min)、日报(00:01)、周报(周一09:00)、称重提醒(周日11:00)",
+    "[scheduler] 定时任务已启动：单侧30分钟自动结束(30s)、间隔/睡眠遗忘/清醒提醒(5min)、日报(00:01)、周报(周一09:00)、称重提醒(周日11:00)",
   );
 }

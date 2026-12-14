@@ -1,5 +1,8 @@
 export type Side = "left" | "right";
 
+/** 单侧母乳计时上限（秒）：累计满 30 分钟后自动结束并推送提醒 */
+export const MAX_SIDE_SECONDS = 30 * 60;
+
 export interface ActiveState {
   exists: boolean;
   version: string | null; // 操作时提交此版本，拒绝其他设备操作后过期的请求

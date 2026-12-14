@@ -62,13 +62,13 @@ function Lines({
   const last = points.at(-1)!;
   const single = points.length === 1;
   const activePoint = active == null ? null : points[active];
-  const tipWidth = activePoint ? Math.min(150, Math.max(42, activePoint.tip.length * 7 + 10)) : 0;
+  const tipWidth = activePoint ? Math.min(150, Math.max(42, activePoint.tip.length * 7.5 + 10)) : 0;
   const tipX = activePoint
     ? Math.max(4, Math.min(320 - tipWidth - 4, activePoint.px - tipWidth / 2))
     : 0;
   const tipY = activePoint
-    ? activePoint.py > 26
-      ? activePoint.py - 20
+    ? activePoint.py > 28
+      ? activePoint.py - 22
       : activePoint.py + 12
     : 0;
 
@@ -96,6 +96,7 @@ function Lines({
           strokeWidth={2}
           strokeLinecap="round"
           strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
           // 用 pathLength 归一化，任意长度的折线都是 0.9s 描完
           pathLength={1}
           strokeDasharray={1}
@@ -108,8 +109,10 @@ function Lines({
           <circle
             cx={p.px}
             cy={p.py}
-            r={3}
+            r={3.5}
             fill={colorVar}
+            stroke="var(--color-base-100)"
+            strokeWidth={1.5}
             opacity={grow ? 1 : 0}
             // 单点时立刻出现，多点时随描线依次浮现
             style={{
@@ -135,17 +138,19 @@ function Lines({
             x={tipX}
             y={tipY}
             width={tipWidth}
-            height={14}
-            rx={4}
+            height={16}
+            rx={6}
             fill="var(--color-base-100)"
-            opacity={0.95}
+            stroke="var(--color-base-300)"
+            strokeWidth={0.5}
+            opacity={0.97}
           />
           <text
             x={tipX + tipWidth / 2}
-            y={tipY + 10}
+            y={tipY + 11}
             textAnchor="middle"
             className="fill-current"
-            fontSize={8}
+            fontSize={9}
           >
             {activePoint.tip}
           </text>
@@ -173,7 +178,7 @@ export function LineChart({
   const uid = useId();
   if (points.length === 0) {
     return (
-      <p className="py-10 text-center text-sm opacity-60" role="status">
+      <p className="py-10 text-center text-sm text-muted" role="status">
         暂无数据
       </p>
     );
@@ -239,14 +244,23 @@ export function LineChart({
         const y = baseline - f * plotH;
         return (
           <g key={i}>
-            <line x1={marginLeft} y1={y} x2={W} y2={y} stroke="currentColor" className="opacity-15" />
+            <line
+              x1={marginLeft}
+              y1={y}
+              x2={W}
+              y2={y}
+              stroke="currentColor"
+              strokeDasharray={f === 0 ? undefined : "3 4"}
+              className={f === 0 ? "opacity-30" : "opacity-15"}
+              vectorEffect="non-scaling-stroke"
+            />
             <text
-              x={marginLeft - 5}
+              x={marginLeft - 6}
               y={y + 3}
               textAnchor="end"
               className="fill-current"
-              fontSize={8}
-              opacity={0.6}
+              fontSize={9}
+              opacity={0.65}
             >
               {(min + f * (max - min)).toFixed(decimals)}
             </text>
@@ -265,13 +279,13 @@ export function LineChart({
       {/* 横轴标最早、中间、最近三个日期；跨年时带年份 */}
       {spanDays > 0 && (
         <>
-          <text x={marginLeft} y={H - 6} textAnchor="start" className="fill-current" fontSize={8} opacity={0.6}>
+          <text x={marginLeft} y={H - 6} textAnchor="start" className="fill-current" fontSize={9} opacity={0.65}>
             {dateLabel(startDate)}
           </text>
-          <text x={marginLeft + plotW / 2} y={H - 6} textAnchor="middle" className="fill-current" fontSize={8} opacity={0.6}>
+          <text x={marginLeft + plotW / 2} y={H - 6} textAnchor="middle" className="fill-current" fontSize={9} opacity={0.65}>
             {dateLabel(midDate!)}
           </text>
-          <text x={W} y={H - 6} textAnchor="end" className="fill-current" fontSize={8} opacity={0.6}>
+          <text x={W} y={H - 6} textAnchor="end" className="fill-current" fontSize={9} opacity={0.65}>
             {dateLabel(endDate)}
           </text>
         </>
