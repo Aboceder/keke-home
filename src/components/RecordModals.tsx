@@ -38,9 +38,8 @@ function Modal({
     // 导致弹窗刚打开就被关掉。DOM 移除时浏览器会自行关闭 dialog。
   }, []);
   return (
-    <dialog ref={ref} className="modal modal-bottom sm:modal-middle" onClose={onClose}>
-      <div className="modal-box max-w-sm rounded-t-3xl sm:rounded-3xl">
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-base-300 sm:hidden" aria-hidden />
+    <dialog ref={ref} className="modal modal-middle" onClose={onClose}>
+      <div className="modal-box max-w-sm rounded-3xl">
         <h3 className="mb-4 flex items-center gap-2 text-lg font-bold" tabIndex={-1} autoFocus>
           {icon}
           {title}
@@ -131,22 +130,22 @@ export function StartFeedingModal({
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
-            className="flex h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-primary/12 text-ink-primary ring-1 ring-primary/20 ring-inset transition active:scale-[0.98] disabled:opacity-50"
+            className="tile flex h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-primary/20 text-ink-primary disabled:opacity-50"
             disabled={busy}
             onClick={() => onStart("left")}
           >
-            <span className="grid size-10 place-items-center rounded-full bg-primary/20">
+            <span className="grid size-10 place-items-center rounded-full bg-base-100/70">
               <Baby className="size-5" />
             </span>
             <span className="text-sm font-semibold">左侧开始</span>
           </button>
           <button
             type="button"
-            className="flex h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-primary/12 text-ink-primary ring-1 ring-primary/20 ring-inset transition active:scale-[0.98] disabled:opacity-50"
+            className="tile flex h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-primary/20 text-ink-primary disabled:opacity-50"
             disabled={busy}
             onClick={() => onStart("right")}
           >
-            <span className="grid size-10 place-items-center rounded-full bg-primary/20">
+            <span className="grid size-10 place-items-center rounded-full bg-base-100/70">
               <Baby className="size-5" />
             </span>
             <span className="text-sm font-semibold">右侧开始</span>
@@ -576,11 +575,11 @@ export function StartSleepModal({
         </p>
         <button
           type="button"
-          className="flex h-24 w-full flex-col items-center justify-center gap-2 rounded-2xl bg-info/14 text-ink-info ring-1 ring-info/20 ring-inset transition active:scale-[0.98] disabled:opacity-50"
+          className="tile flex h-24 w-full flex-col items-center justify-center gap-2 rounded-2xl bg-info/20 text-ink-info disabled:opacity-50"
           disabled={busy}
           onClick={onStart}
         >
-          <span className="grid size-10 place-items-center rounded-full bg-info/20">
+          <span className="grid size-10 place-items-center rounded-full bg-base-100/70">
             <Moon className="size-5" />
           </span>
           <span className="text-sm font-semibold">开始睡觉</span>

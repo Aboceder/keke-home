@@ -1,47 +1,54 @@
 @import "tailwindcss";
 @plugin "daisyui" {
-  themes: dracula;
+  themes: light;
 }
 
+/* 浅色：奶油纸 + 可可棕描边 + 绘本贴纸色 */
 @plugin "daisyui/theme" {
-  name: "sage";
+  name: "day";
   default: true;
   prefersdark: false;
   color-scheme: light;
 
-  --color-base-100: #fffdf9;
-  --color-base-200: #f5f8ef;
-  --color-base-300: #e6eee0;
-  --color-base-content: #35443a;
-  --color-primary: #6fa985;
-  --color-primary-content: #173623;
-  --color-secondary: #efad9c;
-  --color-secondary-content: #5a2b24;
-  --color-accent: #edcf7f;
-  --color-accent-content: #5a4514;
-  --color-neutral: #b4d4c0;
-  --color-neutral-content: #2e4636;
-  --color-info: #9bcedd;
-  --color-info-content: #234751;
-  --color-success: #9fd3ad;
-  --color-success-content: #244b2e;
-  --color-warning: #edcf7f;
-  --color-warning-content: #5a4514;
-  --color-error: #eba79d;
+  --color-base-100: #fffcf4;
+  --color-base-200: #fbefd9;
+  --color-base-300: #ead6b4;
+  --color-base-content: #4a3a2e;
+  --color-primary: #7ed259;
+  --color-primary-content: #0e2b0a;
+  --color-secondary: #fa6f66;
+  --color-secondary-content: #3d1210;
+  --color-accent: #fcc535;
+  --color-accent-content: #3d2c00;
+  --color-neutral: #eadfc9;
+  --color-neutral-content: #4a3a2e;
+  --color-info: #b07af5;
+  --color-info-content: #2a1247;
+  --color-success: #7ed259;
+  --color-success-content: #0e2b0a;
+  --color-warning: #fcc535;
+  --color-warning-content: #3d2c00;
+  --color-error: #ff6b5e;
   --color-error-content: #5c2923;
-  --danger-ink: #8e4038;
-  --warning-ink: #6f5315;
+  --danger-ink: #b3261e;
+  --warning-ink: #7a5200;
 
   /* 分类强调色：浅色主题下用深一档的文字色，保证小字号可读 */
-  --ink-primary: #356b4d;
-  --ink-secondary: #9c4d3a;
-  --ink-accent: #7d5b12;
-  --ink-info: #2b6375;
-  --ink-muted: #5f7166;
+  --ink-primary: #2f7d1e;
+  --ink-secondary: #c0392f;
+  --ink-accent: #8a5a00;
+  --ink-info: #6b3fa8;
+  --ink-muted: #7c6a59;
+
+  /* 页面底色（比卡片深一点，像摊开的绘本纸）与描边/贴纸投影 */
+  --page-bg: #fff6e5;
+  --line: color-mix(in oklab, var(--color-base-content) 14%, transparent);
+  --line-soft: color-mix(in oklab, var(--color-base-content) 8%, transparent);
+  --sticker-shadow: 0 2px 0 color-mix(in oklab, var(--color-base-content) 13%, transparent);
 
   --radius-selector: 1rem;
   --radius-field: 0.875rem;
-  --radius-box: 1.5rem;
+  --radius-box: 1.25rem;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
   --border: 1px;
@@ -49,22 +56,89 @@
   --noise: 0;
 }
 
-[data-theme="dracula"] {
+/* 深色：Winc「夜航」蓝灰炭底 + 红绿灯鲜色点缀 */
+@plugin "daisyui/theme" {
+  name: "night";
+  default: false;
+  prefersdark: false;
+  color-scheme: dark;
+
+  --color-base-100: #1b1e24;
+  --color-base-200: #23272e;
+  --color-base-300: #343a45;
+  --color-base-content: #d4d8df;
+  --color-primary: #7ed259;
+  --color-primary-content: #0e2b0a;
+  --color-secondary: #fa6f66;
+  --color-secondary-content: #3d1210;
+  --color-accent: #fcc535;
+  --color-accent-content: #3d2c00;
+  --color-neutral: #2a2e36;
+  --color-neutral-content: #d4d8df;
+  --color-info: #b07af5;
+  --color-info-content: #2a1247;
+  --color-success: #7ed259;
+  --color-success-content: #0e2b0a;
+  --color-warning: #fcc535;
+  --color-warning-content: #3d2c00;
+  --color-error: #f07f7f;
+  --color-error-content: #15171c;
+  --danger-ink: #ff9a94;
+  --warning-ink: #ffd66b;
+
+  --ink-primary: #9be47a;
+  --ink-secondary: #ff9e97;
+  --ink-accent: #ffd666;
+  --ink-info: #cba6ff;
+  --ink-muted: #959ca8;
+
+  --page-bg: #15171c;
+  --line: color-mix(in oklab, var(--color-base-content) 14%, transparent);
+  --line-soft: color-mix(in oklab, var(--color-base-content) 8%, transparent);
+  --sticker-shadow: 0 2px 0 color-mix(in oklab, var(--color-base-content) 12%, transparent);
+
   --radius-selector: 1rem;
   --radius-field: 0.875rem;
-  --radius-box: 1.5rem;
-  --danger-ink: #ff9b9b;
-  --warning-ink: #f1fa8c;
-
-  --ink-primary: #a8e0bb;
-  --ink-secondary: #ffb3a3;
-  --ink-accent: #f4dfa0;
-  --ink-info: #a9dceb;
-  --ink-muted: #b9bacb;
+  --radius-box: 1.25rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
 }
 
 html {
   -webkit-tap-highlight-color: transparent;
+  /* 避免浏览器自带的整页下拉刷新与站内下拉刷新冲突 */
+  overscroll-behavior-y: contain;
+}
+
+/* iOS 26/27 主屏幕 Web App：系统会采样顶边固定元素的底色来填充状态栏。
+   页面顶部没有实色固定栏时，它会把弹窗遮罩或背景图采样下来并缓存（弹窗关闭后状态栏变灰）。
+   放一个贴顶、全宽、声明了纯色底但不绘制的固定条，让系统每次都读到稳定的页面底色。 */
+.ios-top-edge {
+  display: none;
+}
+
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone), (display-mode: fullscreen) {
+    .ios-top-edge {
+      display: block;
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 2147483647;
+      height: max(env(safe-area-inset-top, 0px), 11px);
+      background-color: var(--page-bg);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      pointer-events: none;
+    }
+  }
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-primary) 32%, transparent);
 }
 
 body {
@@ -73,17 +147,13 @@ body {
   font-family:
     -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC",
     "MiSans", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
-  background-color: var(--color-base-100);
-  background-image:
-    radial-gradient(48rem 32rem at 6% -6%, rgba(111, 169, 133, 0.18), transparent 62%),
-    radial-gradient(40rem 28rem at 102% 2%, rgba(239, 173, 156, 0.16), transparent 60%);
-  background-attachment: fixed;
-}
-
-[data-theme="dracula"] body {
-  background-image:
-    radial-gradient(48rem 32rem at 6% -6%, rgba(111, 169, 133, 0.14), transparent 62%),
-    radial-gradient(40rem 28rem at 102% 2%, rgba(189, 147, 249, 0.1), transparent 60%);
+  background-color: var(--page-bg);
+  /* 波点纸纹，手绘绘本感；不用大块渐变 */
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--color-base-content) 11%, transparent) 1.25px,
+    transparent 1.6px
+  );
+  background-size: 16px 16px;
 }
 
 button,
@@ -97,14 +167,37 @@ a,
   outline-offset: 2px;
 }
 
-/* 卡片表面：浅描边 + 很淡的投影，替代一层层相同的灰影 */
+/* 卡片表面：奶油底 + 可可描边 + 一条实色「贴纸」投影 */
 @layer components {
   .surface {
     background-color: var(--color-base-100);
-    border: 1px solid color-mix(in oklab, var(--color-base-content) 8%, transparent);
-    box-shadow:
-      0 1px 2px color-mix(in oklab, var(--color-base-content) 4%, transparent),
-      0 18px 40px -34px color-mix(in oklab, var(--color-base-content) 40%, transparent);
+    border: 1.5px solid var(--line);
+    box-shadow: var(--sticker-shadow);
+  }
+
+  /* 可点的小方块：按下时像积木一样轻轻陷下去 */
+  .tile {
+    border: 1.5px solid var(--line);
+    box-shadow: var(--sticker-shadow);
+    transition:
+      transform 0.15s cubic-bezier(0.4, 0, 0.2, 1),
+      box-shadow 0.15s cubic-bezier(0.4, 0, 0.2, 1),
+      background-color 0.2s ease;
+  }
+
+  .tile:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: none;
+  }
+
+  .modal-box {
+    border: 1.5px solid var(--line);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    transition: none;
   }
 }
 
@@ -127,6 +220,16 @@ a,
 
 @utility text-ink-info {
   color: var(--ink-info);
+}
+
+@utility border-line {
+  border-color: var(--line);
+}
+
+@utility divide-line-soft {
+  & > :not(:last-child) {
+    border-color: var(--line-soft);
+  }
 }
 
 /* soft badge 默认用原色作文字色，小字号对比不够；统一换成深一档的 ink */
@@ -166,15 +269,21 @@ a,
   position: relative;
 }
 
-/* 行与行之间只画内容区的分隔线，不切断左侧时间轨 */
+/* 行与行之间只画内容区的分隔线，两端渐隐，不切断左侧时间轨 */
 .log-row:not(:last-child)::after {
   content: "";
   position: absolute;
-  right: 1rem;
+  right: 0.75rem;
   bottom: 0;
-  left: 5.75rem;
+  left: 5rem;
   height: 1px;
-  background: color-mix(in oklab, var(--color-base-content) 8%, transparent);
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--line) 18%,
+    var(--line) 82%,
+    transparent
+  );
 }
 
 .log-rail {
@@ -191,17 +300,19 @@ a,
   content: "";
   position: absolute;
   inset-block: 0;
-  width: 1px;
-  background: color-mix(in oklab, var(--color-base-content) 15%, transparent);
+  width: 1.5px;
+  border-radius: 999px;
+  background: var(--line);
 }
 
 .log-dot {
   position: relative;
   z-index: 1;
-  width: 9px;
-  height: 9px;
+  width: 10px;
+  height: 10px;
   border-radius: 999px;
-  box-shadow: 0 0 0 4px var(--color-base-100);
+  border: 1.5px solid var(--line);
+  box-shadow: 0 0 0 3px var(--page-bg);
 }
 
 .log-row:first-child .log-rail::before {

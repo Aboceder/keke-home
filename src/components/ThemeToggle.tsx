@@ -8,8 +8,8 @@ import {
   THEME_COLORS,
   THEME_MODE_LABEL,
   THEME_STORAGE_KEY,
-  isThemeMode,
   nextThemeMode,
+  normalizeThemeMode,
   resolveTheme,
   type Theme,
   type ThemeMode,
@@ -21,8 +21,7 @@ const getServerSnapshot = () => false;
 
 function storedMode(): ThemeMode {
   try {
-    const value = localStorage.getItem(THEME_STORAGE_KEY);
-    return isThemeMode(value) ? value : AUTO_THEME;
+    return normalizeThemeMode(localStorage.getItem(THEME_STORAGE_KEY));
   } catch {
     return AUTO_THEME;
   }
@@ -72,7 +71,7 @@ export function ThemeToggle() {
   useEffect(() => {
     function onStorage(event: StorageEvent) {
       if (event.key !== THEME_STORAGE_KEY) return;
-      const next = isThemeMode(event.newValue) ? event.newValue : AUTO_THEME;
+      const next = normalizeThemeMode(event.newValue);
       setMode(next);
       applyTheme(resolveTheme(next), next);
     }
@@ -99,12 +98,12 @@ export function ThemeToggle() {
   return (
     <button
       type="button"
-      className="btn btn-ghost btn-circle size-9 min-h-0 sm:size-10"
+      className="btn btn-ghost btn-circle size-8 min-h-0"
       aria-label={`主题：${label}，点击切换`}
       title={`主题：${label}`}
       onClick={toggle}
     >
-      <Icon className="size-5" />
+      <Icon className="size-4" />
     </button>
   );
 }

@@ -2,6 +2,7 @@
 
 import { BarChart } from "@/components/BarChart";
 import type { ChartSeries } from "@/components/BarChart";
+import { SegmentedControl } from "@/components/SegmentedControl";
 import { api, fmtDurationMin } from "@/lib/client";
 import { ArrowLeft, Baby, Milk, Moon, Toilet } from "lucide-react";
 import Link from "next/link";
@@ -124,22 +125,13 @@ export default function StatsPage() {
       </header>
 
       {/* 范围切换 */}
-      <div className="mb-4 flex gap-1 rounded-full bg-base-200/70 p-1 ring-1 ring-base-300/40">
-        {RANGES.map((n) => (
-          <button
-            key={n}
-            type="button"
-            aria-pressed={days === n}
-            className={`min-h-10 flex-1 rounded-full px-2 text-xs font-medium transition ${
-              days === n
-                ? "bg-base-100 text-base-content shadow-sm ring-1 ring-base-300/50"
-                : "text-muted hover:text-base-content"
-            }`}
-            onClick={() => setDays(n)}
-          >
-            近{n}天
-          </button>
-        ))}
+      <div className="mb-4">
+        <SegmentedControl<number>
+          ariaLabel="选择统计范围"
+          value={days}
+          onChange={setDays}
+          options={RANGES.map((n) => ({ value: n, label: `近${n}天` }))}
+        />
       </div>
 
       {error && (

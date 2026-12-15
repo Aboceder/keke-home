@@ -351,7 +351,7 @@ export default function GrowthPage() {
                           {r.note && <p className="truncate text-xs text-muted">{r.note}</p>}
                         </div>
                         <button
-                          className="btn btn-ghost btn-circle btn-sm -mr-1 shrink-0 text-base-content/40 transition hover:text-error"
+                          className="btn btn-ghost btn-circle btn-sm -mr-1 shrink-0 text-base-content/40 transition hover:text-danger-ink"
                           aria-label="删除"
                           title="删除"
                           onClick={(e) => {
@@ -386,11 +386,10 @@ export default function GrowthPage() {
       {confirmDelete && (
         <dialog
           ref={confirmRef}
-          className="modal modal-bottom sm:modal-middle"
+          className="modal modal-middle"
           onClose={() => setConfirmDelete(null)}
         >
-          <div className="modal-box max-w-sm rounded-t-3xl sm:rounded-3xl">
-            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-base-300 sm:hidden" aria-hidden />
+          <div className="modal-box max-w-sm rounded-3xl">
             <div className="flex items-center gap-2.5">
               <span className="grid size-9 place-items-center rounded-full bg-warning/20 text-warning-ink">
                 <AlertTriangle className="size-4" />
