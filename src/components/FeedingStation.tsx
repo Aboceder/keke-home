@@ -10,6 +10,7 @@ import {
 } from "@/components/RecordModals";
 import { api, fmtClock, fmtDuration, fmtDurationMin } from "@/lib/client";
 import { CountUp } from "@/components/CountUp";
+import { DatePicker } from "@/components/DatePicker";
 import { PullToRefreshIndicator, usePullToRefresh } from "@/components/PullToRefresh";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -81,10 +82,10 @@ function ActiveBar({
     return (
       <div
         role="alert"
-        className="overflow-hidden rounded-3xl border-[1.5px] border-line bg-primary text-primary-content shadow-[var(--sticker-shadow)]"
+        className="overflow-hidden rounded-3xl border-[1.5px] border-line bg-primary/20 text-ink-primary shadow-[var(--sticker-shadow)]"
       >
         <div className="flex items-center gap-2.5 p-2.5">
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/30">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/15">
             <Baby className="size-4.5" strokeWidth={2.3} />
           </span>
           <div className="min-w-0 flex-1">
@@ -214,10 +215,10 @@ function SleepBar({
   return (
     <div
       role="alert"
-      className="overflow-hidden rounded-3xl border-[1.5px] border-line bg-info text-info-content shadow-[var(--sticker-shadow)]"
+      className="overflow-hidden rounded-3xl border-[1.5px] border-line bg-info/20 text-ink-info shadow-[var(--sticker-shadow)]"
     >
       <div className="flex items-center gap-2.5 p-2.5">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/35">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-info/15">
           <Moon className="size-4.5" strokeWidth={2.3} />
         </span>
         <div className="min-w-0 flex-1">
@@ -735,7 +736,7 @@ export function FeedingStation() {
           time={s.time.slice(11)}
           icon={<Toilet className="size-3" strokeWidth={2.6} />}
           badge="便便"
-          labelClass="bg-accent/30 text-ink-accent"
+          labelClass="bg-accent/25 text-ink-accent"
           dotClass="bg-accent"
           title={detail || "仅时间"}
           note={s.note}
@@ -838,7 +839,7 @@ export function FeedingStation() {
       {loadErrorNotice && <div className="mb-2 shrink-0">{loadErrorNotice}</div>}
 
       {/* 日期导航 */}
-      <div className="mb-2 flex shrink-0 items-center gap-2">
+      <div className="relative mb-2 flex shrink-0 items-center gap-2">
         <div className="surface flex h-10 min-w-0 flex-1 items-center rounded-full p-0.5">
           <button
             className="btn btn-ghost btn-circle size-8 min-h-0 shrink-0"
@@ -847,14 +848,7 @@ export function FeedingStation() {
           >
             <ChevronLeft className="size-4" />
           </button>
-          <input
-            type="date"
-            aria-label="选择日期"
-            className="input input-ghost h-8 min-w-0 flex-1 bg-transparent px-1 text-center font-digits text-[13px] font-bold focus:bg-base-200/60"
-            value={data.date}
-            max={data.today}
-            onChange={(e) => e.target.value && setDate(e.target.value)}
-          />
+          <DatePicker value={data.date} max={data.today} onChange={setDate} />
           <button
             className="btn btn-ghost btn-circle size-8 min-h-0 shrink-0"
             disabled={isToday}
