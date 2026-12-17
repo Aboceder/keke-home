@@ -1,93 +1,143 @@
-# 可可的喂养台
+# Keke's Feeding Station
 
-宝宝可可的喂养记录应用：记录母乳、奶瓶、排便与睡眠。家庭局域网内直接访问，无需登录。
+English | [简体中文](./README.zh-CN.md)
 
-初版需求决策见 [requirements.md](./requirements.md)，当前功能以本文为准。
+A personal baby-log web app for Keke: tracks breastfeeding, bottles, stools, sleep, and growth. It runs on the home LAN and needs no login. The original product decisions are in [requirements.md](./requirements.md); this README is the source of truth for current behavior.
 
-## 功能
+## Features
 
-- 🤱 **母乳计时**：选择左侧/右侧开始计时，结束后提醒「切换另一侧或结束喂奶」；单侧累计满 30 分钟自动结束并推送提醒；计时状态保存在服务器，锁屏/切后台不丢失；全局仅允许一条进行中的喂奶
-- 🍼 **奶瓶记录**：时间 + 奶量（毫升）+ 备注
-- 💩 **排便记录**：时间 + 性状/颜色（固定选项，选「其他」需补充说明）+ 备注
-- 😴 **睡眠记录**：入睡 / 醒来一键计时，也可手动补录；单次上限 8 小时，不足 1 分钟按误触丢弃
-- 📊 **当日统计**：母乳次数、奶瓶次数与总量、总喂养次数、排便次数、当日睡眠时长、清醒间隔
-- 🌙 **自动主题**：默认按设备本地时间 19:00–07:00 用 Dracula 深色，其余用 Sage 浅色；可手动切换并记住
-- 🔄 **多设备自动同步**：可见页面每 2 秒轮询，慢请求完成前不叠加请求；加载失败时显示提示并支持重试
-- 🔔 **Bark 提醒**：单侧 30 分钟自动结束、喂养间隔、睡眠遗忘、清醒间隔；其余提醒夜间静音时段不发
-- 📈 **统计与报告**：近 7 / 14 / 30 天统计（含睡眠时长），可选 Bark 提醒、日报与周报；报告按北京时间的固定两小时时段统计喂养集中时间
-- 📏 **成长记录**：身高体重折线图（体重单位斤、身高 cm），可只记体重不记身高；列表标出与上一次的增量与月龄
+- 🤱 **Breastfeeding timer**: start on the left or right side; when a session ends, the app prompts you to switch sides or finish. A side ends automatically at 30 minutes, is recorded as 30:00, and sends a Bark push. Timer state lives on the server, so locking the screen or backgrounding the page loses nothing. Only one active feeding session is allowed globally.
+- 🍼 **Bottle records**: time, amount (ml), and a note; bottle type (formula / breast milk).
+- 💩 **Stool records**: time, texture and color from fixed options (choosing "Other" requires a note), and a free-form note.
+- 😴 **Sleep records**: one-tap sleep / wake timer or manual entry; a session is capped at 8 hours, and sessions shorter than 1 minute are discarded as accidental taps.
+- 📊 **Today summary**: breastfeeding count, bottle count and total volume, total feeds, stool count, sleep time today, and awake interval.
+- 🌙 **Automatic theme**: Dracula dark from 19:00 to 07:00 local time, Sage light otherwise; manual light/dark switching is remembered.
+- 🔄 **Multi-device sync**: visible pages poll every 2 seconds without stacking slow requests; failures show a retry hint.
+- 🔔 **Bark notifications**: automatic side end at 30 minutes, feeding interval, forgotten sleep timer, and awake interval; other reminders are suppressed during quiet hours.
+- 📈 **Stats and reports**: 7 / 14 / 30-day stats (including sleep), optional Bark reports, daily and weekly summaries; report concentrated feeding times in fixed two-hour slots of Beijing time.
+- 📏 **Growth records**: height and weight line charts (weight in jin, height in cm); weight can be recorded without height, and the list shows deltas from the previous entry and age in months.
+- 📱 **PWA support**: installable web manifest and app icon.
 
-## 母乳计时的口径
+## Semantics
 
-单侧累计满 30 分钟自动结束该侧，记录按 30:00 封顶，并推送一条 Bark 提醒。结束后进入「切换另一侧 / 结束喂奶」状态；已满 30 分钟的一侧不能再继续。页面打开时靠 2 秒轮询触发，页面关闭时由服务端每 30 秒兜底检查。
+### Breastfeeding timer
 
-## 睡眠的口径
+A side ends automatically once its accumulated time reaches 30 minutes. The record is capped at 30:00 and a Bark push is sent. The app then enters the "switch side / finish feeding" state, and the full side cannot be resumed. While a page is open, the 2-second polling triggers this; when no page is open, the server-side check runs every 30 seconds as a fallback.
 
-跨天的一段睡眠（如 22:30 → 02:15）在两种口径下表现不同，这是有意设计的：
+### Sleep
 
-- **时间线**：按**入睡日期**归档，完整时段只出现在入睡那天（行尾标「跨天到 xx:xx」）
-- **统计**（当日卡片、统计页、日报周报）：按**重叠拆分**，落在各天的部分分别计入
+A sleep session that crosses midnight (for example 22:30 → 02:15) behaves differently in the two views by design:
 
-所以同一天的「时间线时长之和」与「统计时长」不相等，差额是前一天夜觉滑进来的部分与当天夜觉滑出去的部分。
+- **Timeline**: filed under the date sleep started; the whole interval appears only on that day, with a "crosses to xx:xx" hint.
+- **Stats** (today card, stats page, daily and weekly reports): split by overlap, so each day counts only its own portion.
 
-睡眠与喂养互不阻塞，可以同时计时（喂奶哄睡）。同一类计时全局只能有一条，用与母乳计时相同的版本号乐观锁串行化。
+As a result, the sum of timeline durations for a day does not equal the stats duration for that day; the difference is the previous night's portion sliding in and the current night's portion sliding out.
 
-## 主题
+Sleep and feeding timers do not block each other, so you can time both at once (feeding to sleep). Each timer type allows only one active session globally and uses the same version-based optimistic locking as the breastfeeding timer.
 
-默认自动：按设备本地时间 19:00–07:00 用 Dracula 深色，其余用 Sage 浅色；可手动切换浅色/深色并记住。本次更新会把旧的手动主题偏好重置为自动一次。
+### Theme
 
-## 技术栈
+The default is automatic: Dracula dark from 19:00 to 07:00 by the device's local time, Sage light otherwise. You can switch manually between light and dark, and the choice is remembered. This update resets the old manual theme preference to automatic once.
+
+## Tech stack
 
 - Next.js 16 + React 19 + TypeScript
 - Prisma + SQLite
 - daisyUI 5 + Tailwind CSS 4
 - pnpm
 
-## 快速开始
+## Quick start
 
 ```bash
 pnpm install
-pnpm prisma db push    # 初始化数据库
+pnpm prisma db push    # Initialize the database
 pnpm build
 pnpm start --hostname 0.0.0.0
 ```
 
-同一局域网内访问 `http://[服务器IP]:3000`。
+Open `http://<server-ip>:3000` from any device on the same LAN.
 
-时间统一使用北京时间（Asia/Shanghai），记录保存在本机 `prisma/dev.db`。
+All times use Beijing time (Asia/Shanghai), and records are stored in the local `prisma/dev.db` file.
 
-## 已有数据库更新
+Development mode uses `pnpm dev`, which also generates the Prisma Client before starting. After changing the database schema, apply the matching database upgrade and restart the dev server; hot reload does not replace the Prisma Client cached in the process.
 
-### 本次更新（自动主题 / 母乳计时）
+## Configuration
 
-没有数据库结构变更，不需要执行 SQL；重启应用并刷新页面即可。
+Create a `.env` file in the project root. All variables are optional except `DATE_OF_BRITH` if you want age labels and age-aware reports.
 
-### 成长记录
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `DATE_OF_BRITH` | Baby's birth date as `YYYY-MM-DD`; used for day age, month age, and age hints in reports. `DATE_OF_BIRTH` is also accepted as an alias | — |
+| `BARK_KEYS` | Comma-separated Bark device keys; a full Bark URL is accepted and reduced to its key. Leave unset to disable push notifications | — |
+| `BARK_SERVER` | Self-hosted Bark server | `https://api.day.app` |
+| `BARK_GROUP` | Notification group in the iPhone Notification Center | `可可` |
+| `BARK_ICON` | Notification icon URL (must be publicly reachable) | — |
+| `AI_API_KEY` | API key for an OpenAI-compatible chat completion endpoint; used to write report summaries. When unset or failing, reports fall back to a template | — |
+| `AI_BASE_URL` | OpenAI-compatible base URL | `https://api.deepseek.com` |
+| `AI_MODEL` | Chat model name | `deepseek-chat` |
 
-新增 `Growth` 一张表。已有数据库首次升级时先暂停应用并备份 `prisma/dev.db`，然后执行一次：
+## Scheduled tasks
+
+Background jobs start once with the server through `src/instrumentation.ts` (Node.js runtime only; disabled in the Edge runtime, and guarded against duplicate registration during dev hot reload):
+
+- Feeding interval check every 5 minutes; alerts after 4 hours without feeding, with a 1-hour cooldown; skipped while a feeding timer is active.
+- Breastfeeding auto-end check every 30 seconds.
+- Daily report at 00:01 Beijing time (yesterday vs. the day before, with a full day of data).
+- Weekly report on Monday at 09:00.
+- Weekly weight check on Sunday at 11:00.
+
+Quiet hours are 22:30–07:30 Beijing time: reminder-style pushes are suppressed, while daily and weekly reports (sent during the day) are unaffected.
+
+## Upgrading an existing database
+
+The current release (automatic theme / breastfeeding timer) has no database schema changes; restart the app and refresh open pages. The following scripts cover earlier schema additions. Before running one, stop the app and back up `prisma/dev.db`.
+
+### Growth records
+
+Adds the `Growth` table:
 
 ```bash
 pnpm prisma db execute --file prisma/add-growth.sql --schema prisma/schema.prisma
 ```
 
-### 睡眠记录（上一版）
+### Sleep records
 
-新增 `Sleep` 与 `ActiveSleep` 两张表。已有数据库首次升级时先暂停应用并备份 `prisma/dev.db`，然后执行一次：
+Adds the `Sleep` and `ActiveSleep` tables:
 
 ```bash
 pnpm prisma db execute --file prisma/add-sleep.sql --schema prisma/schema.prisma
 ```
 
-### 计时并发修复
+### Timer concurrency fix
 
-新增 `ActiveFeeding.version` 可空字段。旧的进行中记录迁移后仍保留，首次操作时会生成版本；之后每次操作必须匹配最新版本，冲突或过期请求返回 HTTP 409。
+Adds the nullable `ActiveFeeding.version` column. Existing active records are kept and receive a version on first operation; thereafter every operation must match the latest version, and stale or conflicting requests return HTTP 409:
 
 ```bash
 pnpm prisma db execute --file prisma/add-active-feeding-version.sql --schema prisma/schema.prisma
 ```
 
-### 通用说明
+### General notes
 
-升级脚本只调整对应的表。完成后按原方式启动应用，并在已打开的设备上刷新页面。`pnpm build` 会生成与当前模型一致的 Prisma Client，但不会修改数据库。现有自动部署脚本也不会同步数据库结构；如果更新涉及数据库结构，需要先完成对应升级。全新安装按「快速开始」执行即可。
+Upgrade scripts only touch their own tables. After running one, start the app as usual and refresh open devices. `pnpm build` generates a Prisma Client matching the current models but does not modify the database; when an update changes the schema, run the matching script first. Fresh installs can follow [Quick start](#quick-start).
 
-开发模式使用 `pnpm dev`，启动前同样会生成 Prisma Client。修改数据库模型后，需要完成对应的数据库升级并重新启动开发服务；热更新不会替换进程中已缓存的 Prisma Client。
+## Project structure
+
+```
+prisma/
+  schema.prisma            Data models: Feeding, Bottle, Stool, ActiveFeeding, Sleep, Growth, ActiveSleep
+  add-*.sql                Incremental schema upgrade scripts
+src/
+  app/
+    page.tsx               Feeding station home
+    stats/page.tsx         Stats and reports
+    growth/page.tsx        Growth records
+    api/                   REST routes: feedings, bottles, stools, sleeps, growth, active, active-sleep, day, stats, timers
+  components/              UI components: feeding station, record modals, charts, date picker, theme toggle, etc.
+  lib/                     Server logic: active feeding/sleep, sleep calculations, reports, AI summary, Bark, scheduler, Prisma, time helpers
+  instrumentation.ts       Registers scheduled tasks at server start
+public/                    Static assets, PWA manifest, icon
+```
+
+## License
+
+This is a private personal project; all rights reserved.
