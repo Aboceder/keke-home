@@ -370,7 +370,7 @@ function ActionTile({
   return (
     <button
       type="button"
-      className={`tile mx-1 flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-2xl px-1 text-xs font-bold disabled:opacity-45 ${TONES[tone]}`}
+      className={`tile mx-1 flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-xs font-bold disabled:opacity-45 ${TONES[tone]}`}
       disabled={disabled}
       onClick={onClick}
     >
@@ -890,19 +890,19 @@ export function FeedingStation() {
           tone="secondary"
         />
         <StatCell
-          icon={<Moon className="size-3" strokeWidth={2.4} />}
-          label="睡眠"
-          value={fmtDurationMin(data.stats.sleepSeconds)}
-          detail="累计"
-          tone="info"
-        />
-        <StatCell
           icon={<Toilet className="size-3" strokeWidth={2.4} />}
           label="便便"
           value={<CountUp value={data.stats.stoolCount} />}
           unit="次"
           detail={isToday ? "今日" : "当日"}
           tone="accent"
+        />
+        <StatCell
+          icon={<Moon className="size-3" strokeWidth={2.4} />}
+          label="睡眠"
+          value={fmtDurationMin(data.stats.sleepSeconds)}
+          detail="累计"
+          tone="info"
         />
       </section>
 
@@ -922,17 +922,17 @@ export function FeedingStation() {
           onClick={() => setModal({ type: "bottle" })}
         />
         <ActionTile
+          label="便便"
+          icon={<Toilet className="size-4" strokeWidth={2.4} />}
+          tone="accent"
+          onClick={() => setModal({ type: "stool" })}
+        />
+        <ActionTile
           label="睡眠"
           icon={<Moon className="size-4" strokeWidth={2.4} />}
           tone="info"
           disabled={busy || !!activeSleep?.exists}
           onClick={() => setModal({ type: "startSleep" })}
-        />
-        <ActionTile
-          label="便便"
-          icon={<Toilet className="size-4" strokeWidth={2.4} />}
-          tone="accent"
-          onClick={() => setModal({ type: "stool" })}
         />
       </div>
 
@@ -946,8 +946,8 @@ export function FeedingStation() {
             { value: "all", label: "全部" },
             { value: "breast", label: "母乳" },
             { value: "bottle", label: "奶瓶" },
-            { value: "stool", label: "便便" },
             { value: "sleep", label: "睡眠" },
+            { value: "stool", label: "便便" },
           ]}
         />
       </div>
